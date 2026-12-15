@@ -1,0 +1,4 @@
+# Phase 1: three-paradigm bare-harness evaluation
+# Python 3.13.9
+openai==3.69.1
+pytest==9.2.0

@@ -1,0 +1,10 @@
+# Phase 2: observable trajectory features and early-failure analysis
+numpy==2.3.5
+pandas==3.1.2
+scikit-learn==1.10.0
+torch==2.15.0
+
+# Phase 3 (framework comparison, install later; not for bare implementations):
+# langchain
+# langgraph
+# autogen-agentchat

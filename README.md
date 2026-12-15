@@ -43,6 +43,17 @@
 
 - 不是训模型，不是造新范式。
 - **不做"运行中切换范式"**。先把这个测准；若有余力，再作为附录实验。
+- 后续阶段（Phase 2）在已有 trace 上做“可观测轨迹特征的早期失败预警”（同范式内），并探索性检验跨范式迁移；不宣称原创方法或必然正结果。Phase 3 才引入 LangChain / AutoGen 做框架对照。
+
+## 环境与技术栈（已确定）
+
+- 环境：Windows + PowerShell；Python 3.13.9（全局解释器，暂无 venv）
+- Phase 1（本阶段）：Python 标准库 + `openai 3.69.1`（DeepSeek OpenAI 兼容接口）+ `pytest 9.2.0`
+- Phase 2：`numpy 2.3.5`、`pandas 3.1.2`、`scikit-learn 1.10.0`、`torch 2.15.0`
+- Phase 3（后置，当前未安装）：LangChain / LangGraph / AutoGen
+- 配置：项目根目录 `.env`（不提交）：`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL=https://api.deepseek.com`、`MODEL=deepseek-chat`、`MAX_STEPS=12`
+- 数据与记录：任务集 JSONL；每次 run 的 trace 写 JSON 到 `runs/`（不入库）；无数据库、无 Web UI、无 Docker
+- 依赖文件：`requirements.txt`（Phase 1）、`requirements-ml.txt`（Phase 2）
 
 ## 目录
 
@@ -51,14 +62,20 @@ agent-paradigm-eval/
   README.md                  ← 本文件（就是报告）
   AGENTS.md                  ← 给 AI 编码代理看的工程手册
   docs/paradigm-spec.md      ← 三种范式的实现规格
+  docs/NEXT_WORK_PROMPT.md   ← 下一阶段工作提示词（可直接粘贴给 AI 代理）
   tasks/README.md            ← 任务格式与三桶说明
-  tasks/tasks.jsonl          ← 20 条任务（待填）
+  tasks/tasks.jsonl          ← 20 条任务（当前 3 条种子题）
+  lab/llm.py                 ← DeepSeek 调用封装（待写）
+  lab/tools.py               ← 共享工具（待写）
   lab/cot_bare.py            ← 待写
   lab/react_bare.py          ← 待写
   lab/plan_bare.py           ← 待写
   eval/grade.py              ← 判分脚本（待写）
-  runs/                      ← trace 与结果表
+  eval/run.py                ← 运行 runner（待写）
+  tests/                     ← 单元测试
+  runs/                      ← trace 与结果表（不入库）
   notes/failures.md          ← 失败记录
+  requirements.txt / requirements-ml.txt
 ```
 
 ## 两周路线
@@ -71,4 +88,15 @@ agent-paradigm-eval/
 
 ## 复现
 
-（待填：安装、配置 .env、跑评测的命令）
+```powershell
+python -m pip install -r requirements.txt
+# 在项目根目录创建 .env，内容参考 config.example.env（不要把 .env 提交）
+python -m pytest -q
+python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
+```
+
+> `eval.run` 是约定的命令行入口，Phase 1 实现后才可运行。
+
+## 下一步
+
+见 `docs/NEXT_WORK_PROMPT.md`。
