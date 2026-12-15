@@ -39,17 +39,29 @@
 | avg_steps | 平均步数 |
 | failure_label 分布 | 失败类型的计数（见 docs/paradigm-spec.md） |
 
-## 当前结果（MVP：3 条种子题 × 3 范式）
+## 当前结果（M2：20 条任务 × 3 范式 × 1 次）
 
 运行时间：2026-12-15；模型 `deepseek-chat`，`temperature=0`，`max_steps=12`，每个组合跑 1 次；原始 trace 在本地 `runs/`（不入库）。
 
 | 范式 | n | success_rate | avg_total_tokens | avg_wall_seconds | avg_steps | failure_label 分布 |
 |---|---:|---:|---:|---:|---:|---|
-| CoT | 3 | 0.333 | 175.0 | 0.695 | 1.00 | success=1, wrong_answer=2 |
-| ReAct | 3 | 1.000 | 958.0 | 1.343 | 3.00 | success=3 |
-| Plan-and-Execute | 3 | 1.000 | 3816.0 | 3.512 | 7.00 | success=3 |
+| CoT | 20 | 0.350 | 144.9 | 0.499 | 1.00 | success=7, wrong_answer=8, format_error=5 |
+| ReAct | 20 | 0.950 | 933.1 | 1.447 | 2.95 | success=19, wrong_answer=1 |
+| Plan-and-Execute | 20 | 0.950 | 3710.2 | 3.287 | 6.70 | success=19, plan_parse_error=1 |
 
-说明：样本只有 3 条种子题且只跑 1 次，这里只验证端到端流程，不做统计结论；CoT 在需要读文件/改代码的 b2/b3 失败符合“无工具”设定（H3 的初步现象）。
+按桶 success（成功数 / 条数）：
+
+| 桶 | 条数 | CoT | ReAct | Plan-and-Execute |
+|---|---:|---:|---:|---:|
+| no_tool | 7 | 7/7 | 6/7 | 6/7 |
+| one_lookup | 7 | 0/7 | 7/7 | 7/7 |
+| code_fix | 6 | 0/6 | 6/6 | 6/6 |
+
+观察（单次运行、20 条任务，不作统计结论）：
+- CoT 在 `no_tool` 7/7 且平均 187.7 token；在需要工具的 `one_lookup` / `code_fix` 全部失败（13/13），符合 H3；另有 5 条因未输出 `FINAL` 记 `format_error`。
+- ReAct 19/20，唯一失败是 `b1-007` 的算术错误（答 9.6，期望 8）；平均 token 933.1。
+- Plan-and-Execute 19/20，唯一失败是 `b1-005` 的 `plan_parse_error`（planner 直接输出 `27` 而非 JSON 计划）；平均 token 3710.2，约为 ReAct 的 4 倍。
+- 6 条 `code_fix` 上 Plan 全部成功但平均用满 12 步（`avg_steps=12.00`、平均 8438.8 token），而 ReAct 平均 6.33 步、2299.3 token；本设置下 H2“Plan 更省 token”未得到支持。
 
 ## 边界（不是这个项目要做的事）
 
@@ -76,7 +88,7 @@ agent-paradigm-eval/
   docs/paradigm-spec.md      ← 三种范式的实现规格
   docs/NEXT_WORK_PROMPT.md   ← 下一阶段工作提示词（可直接粘贴给 AI 代理）
   tasks/README.md            ← 任务格式与三桶说明
-  tasks/tasks.jsonl          ← 20 条任务（当前 3 条种子题）
+  tasks/tasks.jsonl          ← 20 条任务（7 no_tool + 7 one_lookup + 6 code_fix）
   lab/common.py              ← 共享解析器与结果结构
   lab/llm.py                 ← DeepSeek 调用封装
   lab/tools.py               ← 共享工具
@@ -109,7 +121,7 @@ python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 ```
 
-> `eval.run` 已实现并跑通 3 条种子题 × 3 范式；`python -m pytest -q` 当前 13 个测试全部通过。
+> `eval.run` 已实现并跑通 20 条任务 × 3 范式；`python -m pytest -q` 当前 13 个测试全部通过。
 
 ## 下一步
 

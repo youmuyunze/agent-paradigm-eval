@@ -6,3 +6,9 @@
 | 2026-12-15 | cot | b3-001 | wrong_answer | CoT 无法修改代码，pytest 判分失败 | 范式本身无工具（预期） |
 | 2026-12-15 | plan | b3-001 | success（steps=12） | 恰好用满 max_steps=12 才 finish，步数偏多 | executor 步骤冗余，M2 观察 |
 | 2026-12-15 | - | - | - | 根目录 `pytest -q` 收集 `tasks/workspace/b3-001` 的故意失败夹具，出现 1 failed | 加 `pytest.ini` 设置 `testpaths = tests` |
+| 2026-12-15 | cot | b2-001,b2-003,b2-004,b2-005,b2-006,b2-007 | wrong_answer | 无工具读文件，回答“无法确定”，判分失败 | 范式无工具（预期） |
+| 2026-12-15 | cot | b2-002,b3-001,b3-002,b3-004,b3-005 | format_error | 回答无法访问文件/代码或未输出 FINAL 行 | 无工具或未遵守 FINAL 格式 |
+| 2026-12-15 | cot | b3-003,b3-006 | wrong_answer | 无法访问代码仓库/运行测试 | 范式无工具（预期） |
+| 2026-12-15 | react | b1-007 | wrong_answer | 方程求解算成 x=9.6，期望 8 | 模型算术错误 |
+| 2026-12-15 | plan | b1-005 | plan_parse_error | planner 直接输出 "27" 而不是 JSON 计划 | planner 未遵守输出格式 |
+| 2026-12-15 | plan | b3-001..b3-006 | success（steps=12） | 6 条 code_fix 全部用满 max_steps=12 才 finish | executor 调用冗余，待 Phase 2/后续优化 |

@@ -1,0 +1,5 @@
+Monday: Alice
+Tuesday: Bob
+Wednesday: Carol
+Thursday: David
+Friday: Eve

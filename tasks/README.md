@@ -42,4 +42,4 @@
 
 ## 当前进度
 
-已写 3 条样板题：`b1-001`（no_tool）、`b2-001`（one_lookup）、`b3-001`（code_fix），每桶 1 条；待补齐至目标数量。
+已写完 20 条任务：`no_tool` 7 条（b1-001..b1-007）、`one_lookup` 7 条（b2-001..b2-007）、`code_fix` 6 条（b3-001..b3-006）；对应夹具在 `tasks/workspace/<id>/`。

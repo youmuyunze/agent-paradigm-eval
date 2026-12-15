@@ -1,6 +1,8 @@
 # 项目总提示词：整体布局、项目事项与 MVP（可直接粘贴给 AI 编码代理）
 
 > 用法：在项目目录 `C:\Users\DELL\Documents\deepseek-harness\default-workspace\agent-paradigm-eval-20261214` 打开 AI 编码会话，把下面“提示词正文”整段粘贴进去。
+>
+> 状态更新（2026-12-15）：Phase 1 MVP 与 M2 已完成（20 条任务 + 3 范式完整基线，结果见 `README.md`）；本提示词是 MVP 轮次的历史提示词，Phase 2 提示词待写。
 
 ---
 
