@@ -39,6 +39,18 @@
 | avg_steps | 平均步数 |
 | failure_label 分布 | 失败类型的计数（见 docs/paradigm-spec.md） |
 
+## 当前结果（MVP：3 条种子题 × 3 范式）
+
+运行时间：2026-12-15；模型 `deepseek-chat`，`temperature=0`，`max_steps=12`，每个组合跑 1 次；原始 trace 在本地 `runs/`（不入库）。
+
+| 范式 | n | success_rate | avg_total_tokens | avg_wall_seconds | avg_steps | failure_label 分布 |
+|---|---:|---:|---:|---:|---:|---|
+| CoT | 3 | 0.333 | 175.0 | 0.695 | 1.00 | success=1, wrong_answer=2 |
+| ReAct | 3 | 1.000 | 958.0 | 1.343 | 3.00 | success=3 |
+| Plan-and-Execute | 3 | 1.000 | 3816.0 | 3.512 | 7.00 | success=3 |
+
+说明：样本只有 3 条种子题且只跑 1 次，这里只验证端到端流程，不做统计结论；CoT 在需要读文件/改代码的 b2/b3 失败符合“无工具”设定（H3 的初步现象）。
+
 ## 边界（不是这个项目要做的事）
 
 - 不是训模型，不是造新范式。
@@ -65,13 +77,15 @@ agent-paradigm-eval/
   docs/NEXT_WORK_PROMPT.md   ← 下一阶段工作提示词（可直接粘贴给 AI 代理）
   tasks/README.md            ← 任务格式与三桶说明
   tasks/tasks.jsonl          ← 20 条任务（当前 3 条种子题）
-  lab/llm.py                 ← DeepSeek 调用封装（待写）
-  lab/tools.py               ← 共享工具（待写）
-  lab/cot_bare.py            ← 待写
-  lab/react_bare.py          ← 待写
-  lab/plan_bare.py           ← 待写
-  eval/grade.py              ← 判分脚本（待写）
-  eval/run.py                ← 运行 runner（待写）
+  lab/common.py              ← 共享解析器与结果结构
+  lab/llm.py                 ← DeepSeek 调用封装
+  lab/tools.py               ← 共享工具
+  lab/cot_bare.py            ← CoT 裸实现
+  lab/react_bare.py          ← ReAct 裸实现
+  lab/plan_bare.py           ← Plan-and-Execute 裸实现
+  eval/grade.py              ← 独立判分脚本
+  eval/run.py                ← 运行 runner
+  pytest.ini                 ← pytest testpaths=tests
   tests/                     ← 单元测试
   runs/                      ← trace 与结果表（不入库）
   notes/failures.md          ← 失败记录
@@ -95,7 +109,7 @@ python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 ```
 
-> `eval.run` 是约定的命令行入口，Phase 1 实现后才可运行。
+> `eval.run` 已实现并跑通 3 条种子题 × 3 范式；`python -m pytest -q` 当前 13 个测试全部通过。
 
 ## 下一步
 

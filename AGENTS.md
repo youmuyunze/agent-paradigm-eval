@@ -52,7 +52,7 @@ python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 - Phase 1（当前）：三范式裸实现 + 共享工具 + 判分 + runner；先跑通 3 条种子题，再扩到 20 条。
 - Phase 2：可观测轨迹特征的早期失败预警（同范式内）+ 跨范式迁移探索性检验；不宣称原创或必然正结果。
 - Phase 3（可选）：LangChain / LangGraph / AutoGen 框架对照。
-- 当前进度：`tasks/tasks.jsonl` 已有 3 条种子题（每桶 1 条）；`lab/`、`eval/`、`tests/` 的代码尚未编写；`.env` 已配置并验证过一次最小 chat completion。
+- 当前进度：Phase 1 MVP 已跑通：三范式裸实现、共享工具、独立判分、runner、13 个单元测试和 3 条种子题 × 3 范式的真实运行结果已在 README 的结果节；待做 M2（任务集扩到 20 条）。
 
 ## 工作流
 
