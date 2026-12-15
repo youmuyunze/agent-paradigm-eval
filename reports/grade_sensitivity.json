@@ -1,0 +1,58 @@
+{
+  "runs_dir": "runs",
+  "task_paths": [
+    "tasks/tasks.jsonl",
+    "tasks/hard_tasks.jsonl"
+  ],
+  "summary": {
+    "cot": {
+      "n_exact_tasks": 34,
+      "n_strict_success": 17,
+      "n_numeric_success": 17,
+      "flipped_n": 0
+    },
+    "react": {
+      "n_exact_tasks": 34,
+      "n_strict_success": 29,
+      "n_numeric_success": 31,
+      "flipped_n": 2
+    },
+    "plan": {
+      "n_exact_tasks": 34,
+      "n_strict_success": 24,
+      "n_numeric_success": 26,
+      "flipped_n": 2
+    }
+  },
+  "flipped": [
+    {
+      "task_id": "h2-003",
+      "paradigm": "plan",
+      "answer": "42.5",
+      "expected": "42.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-008",
+      "paradigm": "plan",
+      "answer": "178.8",
+      "expected": "178.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-003",
+      "paradigm": "react",
+      "answer": "42.5",
+      "expected": "42.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-008",
+      "paradigm": "react",
+      "answer": "178.8",
+      "expected": "178.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    }
+  ],
+  "note": "Sensitivity only; primary labels in reports/phase2_results.json still use the task's strict exact grader."
+}

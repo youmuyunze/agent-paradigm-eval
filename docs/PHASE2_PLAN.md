@@ -2,18 +2,32 @@
 
 > **MVP 定义**：项目目的必须满足——只用可观测轨迹特征做早期失败预警，并检验预测器能否跨 CoT / ReAct / Plan-and-Execute 迁移。三范式（CoT / ReAct / Plan）对照采样是数据底座，不是最终目的。
 >
-> 状态：2026-12-15 预注册并执行一版；执行结果见 `reports/phase2_results.json` 与 README 的“MVP 核心结果”节。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
+> 状态：2026-12-15 第二版协议已执行；执行结果见 `reports/phase2_results.json` 与 README 的“MVP 核心结果”节。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
 
 ## 数据来源与去重
 
 - 来源：`runs/*.json`（Phase 1 的 run payload：`task_id`、`paradigm`、`timestamp`、`repeat`、`config`、`result`）。
-- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前执行数据为基础 20 + hard 28 = 48 条任务 × 3 范式 = 144 个 payload（每检查点 144 行，5 个检查点共 720 行）。
+- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前执行数据为基础 20 + hard 28 = 48 条任务 × 3 范式 = 144 个 payload。
+- 检查点行数：在线 5 个 + 离线 5 个检查点合计 1077 行（在线检查点只保留到达该步的 run，未到达不补造；离线回看每个 run 每个检查点一行，共 720 行）。详见 `reports/phase2_results.json` 的 `meta.n_rows`、`meta.checkpoints`。
 - 标签：`label = 0 if result.success else 1`（即最终是否失败）；仅用于评估，绝不进入特征。
 - 范式：`cot`、`react`、`plan`。
+- 分桶：每行保留 `bucket`（`no_tool` / `one_lookup` / `code_fix`）；当前失败数见 `meta.bucket_counts`，报告和结果必须分桶说明，避免 CoT 任务桶效应污染结论。
 
 ## 检查点（prefix checkpoints）
 
-对每个 run 的轨迹按步切分（每个 `thought` 或 `plan` 事件开启一步，之后附着的 `action` / `observation` / `answer` 归入该步）。按预注册进度取前缀：
+对每个 run 的轨迹按步切分（每个 `thought` 或 `plan` 事件开启一步，之后附着的 `action` / `observation` / `answer` 归入该步）。
+
+### 在线固定步检查点（主报告）
+
+| checkpoint | 前缀步数 | 规则 |
+|---|---:|---|
+| `k1` | 1 | 只读取第 1 步之前的 trace |
+| `k2` | 2 | 若 run 在第 2 步前已结束则该 run 不生成 k2 行（不补造） |
+| `k3` | 3 | 同上 |
+| `k4` | 4 | 同上 |
+| `k6` | 6 | 同上 |
+
+### 离线进度检查点（附录/回顾性诊断，非在线触发器）
 
 | checkpoint | 前缀步数（总步数 T） |
 |---|---|
@@ -23,9 +37,9 @@
 | `p75` | ceil(0.75 × T) |
 | `last` | T |
 
-说明：这是**离线按完整轨迹长度划分进度**的分析口径，便于比较不同范式；不是在线部署触发器。在线部署应使用固定步数/预算触发，留作后续工作。每个 checkpoint 生成一行样本。
+离线检查点使用最终长度，只做回顾性诊断，不作为在线部署触发器。`ALL_CHECKPOINTS = ONLINE_CHECKPOINTS + CHECKPOINTS`。
 
-## 特征（仅可观测，12 维）
+## 特征（仅可观测）
 
 不包含隐藏状态、最终 `success`/`failure_label`、题目标签、最终答案内容或任何未来事件。全部来自当前前缀的 trace 事件：
 
@@ -42,7 +56,12 @@
 11. `plan_parse_failed`：前缀内 plan 事件解析失败或出现 `plan_parse_error`（0/1）
 12. `plan_step_count`：最近一次成功解析的 plan 步骤数（无 plan 为 0）
 
-数据集中每行保存：`task_id`、`paradigm`、`run_timestamp`、`checkpoint`、`prefix_steps`、`total_steps`、`label`、`success`、`failure_label`、`features`（上述 12 维向量）。
+**主模型特征集（`PRIMARY_FEATURE_NAMES`, 9 维）**：排除结果邻近特征 `OUTCOME_ADJACENT_FEATURES = ("has_answer", "plan_parse_failed", "format_hint_count")`，即主模型的 9 维为：`progress_ratio, tokens_latest, tokens_cum, token_growth_ratio, n_tool_actions, repeat_action_rate, error_obs_rate, step_done_count, plan_step_count`。
+
+- 上述 3 个结果邻近特征只在 `single_feature_auroc` 诊断与 rule 基线中出现，明确标注，不进入主模型；后续需做“全 12 维 vs 9 维”的并列消融/对照。
+- 单独报告单特征 AUROC；规则基线固定为 `2*plan_parse_failed + format_hint_count + error_obs_rate + 0.5*repeat_action_rate + (0.5 if not has_answer else 0)`（这是已知含结果邻近项的基线，需与主模型分开看）。
+
+数据集中每行保存：`task_id`、`paradigm`、`bucket`、`run_timestamp`、`checkpoint`、`checkpoint_kind`（`online`/`offline`）、`prefix_steps`、`total_steps`、`label`、`success`、`failure_label`、`features`。
 
 ## 模型与评估
 
@@ -51,28 +70,42 @@
 - 划分：**按 `task_id` 分组 5 折 GroupKFold（shuffle=True, seed=0）**，避免同一任务跨折泄漏；所有指标基于 out-of-fold 预测。
 - 基线/模型：
   - `majority`：每折训练集正类比例。
-  - `rule`：固定风险分 = `2*plan_parse_failed + format_hint_count + error_obs_rate + 0.5*repeat_action_rate + (0.5 if not has_answer else 0)`。
-  - `logistic`：StandardScaler + LogisticRegression(max_iter=1000)。
-  - `mlp`：小型 PyTorch MLP（12→16→8→1，ReLU，Adam lr=0.01，150 epochs，seed=0），特征在模型内标准化。
+  - `rule`：上述固定风险分（含结果邻近特征，作为诊断基线）。
+  - `logistic`：StandardScaler + LogisticRegression(max_iter=1000)，使用 9 维主特征。
+  - `mlp`：小型 PyTorch MLP（9→16→8→1，ReLU，Adam lr=0.01，150 epochs，seed=0），特征在模型内标准化。
 - 指标：AUROC、AUPRC、10% FPR 下的 recall、Brier score；同时记录 n、n_positive、n_negative、状态。
+- 按 `bucket` 分别输出失败数（`meta.bucket_counts`）和 `by_bucket` 的 k1/k6/last within 结果；解释结果必须指出 CoT 的桶效应。
 
-### 跨范式迁移（cross-paradigm，全部源→目标方向）
+### 跨范式迁移（cross-paradigm，全部源→目标方向，任务留出）
 
-- 源范式与目标范式分别取 `{cot, react, plan}`，枚举所有有序且 `source != target` 的组合（共 6 个方向：`cot→react`、`cot→plan`、`react→cot`、`react→plan`、`plan→cot`、`plan→react`），每个检查点分别训练 `majority` / `logistic` / `mlp`（源数据为对应 checkpoint 的源范式行），直接预测目标范式对应 checkpoint 的行。
-- 每个结果记录 `source`、`target`、`checkpoint`、`model`、`n_source`、`n_target`、`n_positive_source`、`n_positive_target`、`n_classes_source`、`status` 与指标；结果结构为 `cross_paradigm[checkpoint][source][target][model]`。
-- 不把跨范式结果表述为“已证明可行”或“已证明不可行”；当前 48 条任务下 CoT 31 失败、ReAct 5 失败、Plan 10 失败，源/目标正类都少，在报告中明确标注源目标正类数量并仅作描述性 AUROC/AUPRC/recall。
+- 源范式与目标范式分别取 `{cot, react, plan}`，枚举所有有序且 `source != target` 的组合（共 6 个方向：`cot→react`、`cot→plan`、`react→cot`、`react→plan`、`plan→cot`、`plan→react`），每个检查点分别训练 `majority` / `logistic` / `mlp`（使用 9 维主特征），并直接预测目标范式对应 checkpoint 的行。
+- **按 task_id 留出目标任务组**：将目标范式按 task_id 做 GroupKFold（5 折，shuffle=True，seed=0）；每一折中，先用“源范式中 task_id 不在本折目标测试任务组”的行训练，再预测本折目标测试任务组；记录每折源样本数、目标样本数、折内源类为单类时的警告与状态。这样避免评估“同一任务记忆”而非范式迁移。
+- 每个结果记录 `source`、`target`、`checkpoint`、`model`、`task_held_out=True`、`n_source`、`n_target`、`n_positive_source`、`n_positive_target`、`n_classes_source`、`n_splits`、`fold_source_sizes`、`fold_target_sizes`、`fold_warnings`、`status` 与指标；结果结构为 `cross_paradigm[checkpoint][source][target][model]`。
+- 不把跨范式结果表述为“已证明可行”或“已证明不可行”；当前 48 条任务下 CoT 31 失败、ReAct 5 失败、Plan 10 失败；源/目标正类都少，且 k2 之后 CoT 无 rows，报告中明确标注源目标正类数量与状态，并仅作描述性 AUROC/AUPRC/recall。
+- 第二轮留出后的观察：k1 大多数方向接近随机（如 CoT→ReAct logistic 0.347、ReAct→Plan logistic 0.332、ReAct→Plan MLP 0.470），少量较高（CoT→Plan logistic 0.729、React→CoT MLP 0.727、Plan→React MLP 0.835）但源/目标正类仅 5–31，且不同模型不一致；k2+ 仅剩 ReAct↔Plan 少数对比，目标正类 0–5。结论仍为“证据不足/不稳定”，不能判定迁移可行或不可行。
+
+### 判分敏感性
+
+- 主标签保持任务定义的严格 exact 判分。
+- `forecast/grade_sensitivity.py` 额外报告：把数值答案按数值相等（`Decimal`）比较时，哪些 run 标签翻转。当前 34 条 exact 任务：
+  - CoT：严格 17 成功，数值归一化仍 17，翻 0。
+  - ReAct：严格 29 成功 → 数值归一化 31，翻 2（`h2-003` 答 42.5，期望 42.50；`h2-008` 答 178.8，期望 178.80）。
+  - Plan：严格 24 成功 → 数值归一化 26，翻 2（同两条）。
+- 输出见 `reports/grade_sensitivity.json`；这 4 个格式伪影是明确限制，不作为“提高难度”的手段。
 
 ### 限制（预注册时已知）
 
 - 48 条任务（基础 20 + hard 28）、3 范式、每组合 1 次运行；样本仍小、指标方差大；所有结果是探索性。
-- 检查点按完整轨迹长度划分，使用到了最终长度（非在线可部署）；特征本身不使用未来信息。
+- 在线检查点 k1–k6 只适用于能到达 k 步的 run；后期剩余样本和正类越来越少（ReAct k6 无失败，Plan k6 仅 2 个失败），指标不稳。
+- `temperature=0` 下重复运行确定性，不能当独立样本；要增加独立样本需改变任务或引入受控随机性（需单独协议）。
 - 中文任务集、固定 `deepseek-chat`、固定 `max_steps=12`，不能外推到其他模型/框架。
 - 跨范式迁移目标正类仍少（ReAct 5 个失败、Plan 10 个失败），只能作为后续扩大样本的起点；不能判定迁移是否可行。
+- CoT 失败集中在 one_lookup/code_fix 桶，单范式 CoT 指标含任务桶效应；分桶结果需与总体结果一起读。
 
 ## 产出
 
-- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_mvp.py`、`forecast/run_phase2.py`、`forecast/train.py`、`forecast/predict.py`
-- `tests/test_forecast_features.py`、`tests/test_forecast_evaluate.py`、`tests/test_frameworks.py`
+- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_mvp.py`、`forecast/run_phase2.py`、`forecast/train.py`、`forecast/predict.py`、`forecast/grade_sensitivity.py`
+- `tests/test_forecast_features.py`、`tests/test_forecast_evaluate.py`、`tests/test_forecast_protocol.py`、`tests/test_grade_sensitivity.py`、`tests/test_frameworks.py`
 - `runs/phase2_features.jsonl`（本地生成，不入库）
-- `reports/phase2_results.json`、`reports/phase2_mlp_*.pt`（入库）
-- README 的 Phase 2 结果节、AGENTS 状态更新、`notes/failures.md` 异常记录
+- `reports/phase2_results.json`、`reports/grade_sensitivity.json`、`reports/phase2_mlp_*.pt`（入库）
+- README 的 MVP 核心结果节、AGENTS 状态更新、`notes/failures.md` 异常记录

@@ -1,6 +1,10 @@
-"""Baselines, PyTorch model and evaluation for Phase 2.
+"""Baselines, PyTorch model and evaluation for the MVP core.
 
-All evaluation is exploratory: 20 tasks, 3 paradigms, 1 run per combination.
+All evaluation is exploratory: 48 tasks, 3 paradigms, 1 run per combination.
+Protocol: observable prefix features only; online fixed-step checkpoints
+(k1/k2/k3/k4/k6) plus offline retrospective checkpoints; grouped CV by task_id;
+cross-paradigm transfer is task-held-out (train source on tasks outside the
+target test task groups).
 """
 
 from __future__ import annotations
@@ -14,7 +18,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from .features import FEATURE_NAMES
+from .features import FEATURE_NAMES, OUTCOME_ADJACENT_FEATURES, PRIMARY_FEATURE_NAMES
 
 MODEL_NAMES = ("majority", "rule", "logistic", "mlp")
 
@@ -79,10 +83,17 @@ class TorchMLP:
         return np.clip(probs, 1e-6, 1.0 - 1e-6)
 
 
-def _rows_xy(rows: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray]:
+def _rows_xy(
+    rows: list[dict[str, Any]],
+    feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
+) -> tuple[np.ndarray, np.ndarray]:
+    names = tuple(feature_names)
     if not rows:
-        return np.zeros((0, len(FEATURE_NAMES)), dtype=float), np.zeros((0,), dtype=int)
-    X = np.array([[float(row["features"][name]) for name in FEATURE_NAMES] for row in rows], dtype=float)
+        return np.zeros((0, len(names)), dtype=float), np.zeros((0,), dtype=int)
+    X = np.array(
+        [[float(row["features"][name]) for name in names] for row in rows],
+        dtype=float,
+    )
     y = np.array([int(row["label"]) for row in rows], dtype=int)
     return X, y
 
@@ -103,6 +114,25 @@ def _make_model(model_name: str, seed: int = 0, epochs: int = 150) -> Any:
     if model_name == "mlp":
         return TorchMLP(seed=seed, epochs=epochs)
     raise ValueError(f"unsupported model: {model_name}")
+
+
+def _fit_predict_fold(
+    model_name: str,
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_test: np.ndarray,
+    seed: int,
+    epochs: int,
+) -> tuple[np.ndarray, bool]:
+    """Fit on fold training rows; return predictions and whether both classes existed."""
+    base_rate = float(y_train.mean()) if len(y_train) else 0.5
+    if model_name == "majority":
+        return np.full(len(X_test), base_rate, dtype=float), True
+    if len(np.unique(y_train)) < 2:
+        return np.full(len(X_test), base_rate, dtype=float), False
+    model = _make_model(model_name, seed=seed, epochs=epochs)
+    model.fit(X_train, y_train)
+    return _positive_proba(model, X_test), True
 
 
 def _recall_at_fpr(y_true: np.ndarray, y_score: np.ndarray, max_fpr: float = 0.10) -> float:
@@ -167,10 +197,11 @@ def grouped_cv(
     n_splits: int = 5,
     seed: int = 0,
     epochs: int = 150,
+    feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
 ) -> dict[str, Any]:
     if not rows:
         return {"status": "no_rows", "model": model_name, "metrics": compute_metrics([], [])}
-    X, y = _rows_xy(rows)
+    X, y = _rows_xy(rows, feature_names)
     groups = np.array([str(row["task_id"]) for row in rows])
     n_groups = len(set(groups.tolist()))
     if n_groups < 2:
@@ -181,25 +212,32 @@ def grouped_cv(
         }
     k = max(2, min(int(n_splits), n_groups))
     oof = np.full(len(rows), 0.5, dtype=float)
+    fold_warnings: list[str] = []
     splitter = GroupKFold(n_splits=k, shuffle=True, random_state=seed)
-    for train_idx, test_idx in splitter.split(X, y, groups):
-        y_train = y[train_idx]
-        base_rate = float(y_train.mean()) if len(y_train) else 0.5
-        if model_name == "majority":
-            pred = np.full(len(test_idx), base_rate, dtype=float)
-        else:
-            if len(np.unique(y_train)) < 2:
-                pred = np.full(len(test_idx), base_rate, dtype=float)
-            else:
-                model = _make_model(model_name, seed=seed, epochs=epochs)
-                model.fit(X[train_idx], y_train)
-                pred = _positive_proba(model, X[test_idx])
+    for fold_index, (train_idx, test_idx) in enumerate(splitter.split(X, y, groups)):
+        pred, ok = _fit_predict_fold(
+            model_name,
+            X[train_idx],
+            y[train_idx],
+            X[test_idx],
+            seed=seed,
+            epochs=epochs,
+        )
+        if not ok:
+            fold_warnings.append(f"fold {fold_index}: source/train has a single class")
         oof[test_idx] = pred
+    metrics = compute_metrics(y, oof)
+    status = "ok" if metrics["status"] == "ok" else "insufficient_target_classes"
+    if fold_warnings:
+        status = "partial_fold_classes"
     return {
-        "status": "ok",
+        "status": status,
         "model": model_name,
         "n_folds": k,
-        "metrics": compute_metrics(y, oof),
+        "fold_warnings": fold_warnings,
+        "feature_names": list(feature_names),
+        "excluded_features": list(OUTCOME_ADJACENT_FEATURES),
+        "metrics": metrics,
     }
 
 
@@ -226,11 +264,15 @@ def evaluate_within_paradigm(
     n_splits: int = 5,
     seed: int = 0,
     epochs: int = 150,
+    feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
+    bucket: str | None = None,
 ) -> dict[str, Any]:
     subset = [
         row
         for row in rows
-        if row["paradigm"] == paradigm and row["checkpoint"] == checkpoint
+        if row["paradigm"] == paradigm
+        and row["checkpoint"] == checkpoint
+        and (bucket is None or row.get("bucket") == bucket)
     ]
     model_results: dict[str, Any] = {}
     for model_name in MODEL_NAMES:
@@ -243,12 +285,16 @@ def evaluate_within_paradigm(
                 n_splits=n_splits,
                 seed=seed,
                 epochs=epochs,
+                feature_names=feature_names,
             )
     return {
         "paradigm": paradigm,
         "checkpoint": checkpoint,
+        "bucket": bucket,
         "n": len(subset),
         "n_positive": int(sum(int(row["label"]) for row in subset)),
+        "feature_names": list(feature_names),
+        "excluded_features": list(OUTCOME_ADJACENT_FEATURES),
         "models": model_results,
         "single_feature_auroc": single_feature_auroc(subset),
     }
@@ -262,16 +308,30 @@ def evaluate_transfer(
     model_name: str = "logistic",
     seed: int = 0,
     epochs: int = 150,
+    n_splits: int = 5,
+    feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
+    bucket: str | None = None,
 ) -> dict[str, Any]:
+    """Task-held-out cross-paradigm transfer evaluation.
+
+    For each target fold, source rows whose task_id is in the held-out target
+    task set are excluded from training; only target rows in that task group
+    are predicted. This prevents the evaluator from measuring task-identity
+    memorization instead of paradigm transfer.
+    """
     source = [
         row
         for row in rows
-        if row["paradigm"] == source_paradigm and row["checkpoint"] == checkpoint
+        if row["paradigm"] == source_paradigm
+        and row["checkpoint"] == checkpoint
+        and (bucket is None or row.get("bucket") == bucket)
     ]
     target = [
         row
         for row in rows
-        if row["paradigm"] == target_paradigm and row["checkpoint"] == checkpoint
+        if row["paradigm"] == target_paradigm
+        and row["checkpoint"] == checkpoint
+        and (bucket is None or row.get("bucket") == bucket)
     ]
     if not source or not target:
         return {
@@ -279,35 +339,108 @@ def evaluate_transfer(
             "source": source_paradigm,
             "target": target_paradigm,
             "checkpoint": checkpoint,
+            "bucket": bucket,
             "model": model_name,
+            "task_held_out": True,
+            "n_source": len(source),
+            "n_target": len(target),
             "metrics": compute_metrics([], []),
         }
-    Xs, ys = _rows_xy(source)
-    Xt, yt = _rows_xy(target)
+    Xs, ys = _rows_xy(source, feature_names)
+    Xt, yt = _rows_xy(target, feature_names)
     source_rate = float(ys.mean()) if len(ys) else 0.5
     source_classes = int(len(np.unique(ys)))
-    if model_name == "majority":
-        pred = np.full(len(target), source_rate, dtype=float)
-        status = "ok" if compute_metrics(yt, pred)["status"] == "ok" else "insufficient_target_classes"
-    elif source_classes < 2:
-        pred = np.full(len(target), source_rate, dtype=float)
-        status = "insufficient_source_classes"
-    else:
-        model = _make_model(model_name, seed=seed, epochs=epochs)
-        model.fit(Xs, ys)
-        pred = _positive_proba(model, Xt)
-        status = "ok" if compute_metrics(yt, pred)["status"] == "ok" else "insufficient_target_classes"
-    metrics = compute_metrics(yt, pred)
-    return {
-        "status": status,
+    target_groups = [str(row["task_id"]) for row in target]
+    n_target_groups = len(set(target_groups))
+    base_fields: dict[str, Any] = {
         "source": source_paradigm,
         "target": target_paradigm,
         "checkpoint": checkpoint,
+        "bucket": bucket,
         "model": model_name,
+        "task_held_out": True,
         "n_source": len(source),
         "n_target": len(target),
         "n_positive_source": int(ys.sum()),
         "n_classes_source": source_classes,
         "n_positive_target": int(yt.sum()),
+        "feature_names": list(feature_names),
+        "excluded_features": list(OUTCOME_ADJACENT_FEATURES),
+    }
+
+    if model_name == "majority":
+        if n_target_groups < 2:
+            pred = np.full(len(target), source_rate, dtype=float)
+            return {
+                **base_fields,
+                "status": "too_few_target_groups",
+                "n_splits": 0,
+                "fold_source_sizes": [],
+                "fold_target_sizes": [],
+                "fold_warnings": [],
+                "metrics": compute_metrics(yt, pred),
+            }
+    elif source_classes < 2:
+        pred = np.full(len(target), source_rate, dtype=float)
+        return {
+            **base_fields,
+            "status": "insufficient_source_classes",
+            "n_splits": 0,
+            "fold_source_sizes": [],
+            "fold_target_sizes": [],
+            "fold_warnings": [],
+            "metrics": compute_metrics(yt, pred),
+        }
+    elif n_target_groups < 2:
+        return {
+            **base_fields,
+            "status": "too_few_target_groups",
+            "n_splits": 0,
+            "fold_source_sizes": [],
+            "fold_target_sizes": [],
+            "fold_warnings": [],
+            "metrics": compute_metrics(yt, np.full(len(target), 0.5, dtype=float)),
+        }
+
+    k = max(2, min(int(n_splits), n_target_groups))
+    splitter = GroupKFold(n_splits=k, shuffle=True, random_state=seed)
+    dummy_X = np.zeros(len(target), dtype=float)
+    groups = np.array(target_groups)
+    oof = np.full(len(target), source_rate, dtype=float)
+    fold_warnings: list[str] = []
+    fold_source_sizes: list[int] = []
+    fold_target_sizes: list[int] = []
+    for fold_index, (_, test_idx) in enumerate(splitter.split(dummy_X, yt, groups)):
+        test_task_ids = {str(target[i]["task_id"]) for i in test_idx}
+        train_source = [row for row in source if str(row["task_id"]) not in test_task_ids]
+        fold_source_sizes.append(len(train_source))
+        fold_target_sizes.append(len(test_idx))
+        if not train_source:
+            fold_warnings.append(f"fold {fold_index}: no source rows after task holdout")
+            oof[test_idx] = source_rate
+            continue
+        Xtr, ytr = _rows_xy(train_source, feature_names)
+        pred, ok = _fit_predict_fold(
+            model_name,
+            Xtr,
+            ytr,
+            Xt[test_idx],
+            seed=seed,
+            epochs=epochs,
+        )
+        if not ok:
+            fold_warnings.append(f"fold {fold_index}: source/train has a single class after task holdout")
+        oof[test_idx] = pred
+    metrics = compute_metrics(yt, oof)
+    status = "ok" if metrics["status"] == "ok" else "insufficient_target_classes"
+    if fold_warnings:
+        status = "partial_fold_classes"
+    return {
+        **base_fields,
+        "status": status,
+        "n_splits": k,
+        "fold_source_sizes": fold_source_sizes,
+        "fold_target_sizes": fold_target_sizes,
+        "fold_warnings": fold_warnings,
         "metrics": metrics,
     }

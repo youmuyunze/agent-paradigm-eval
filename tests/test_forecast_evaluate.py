@@ -48,3 +48,24 @@ def test_evaluate_transfer_flags_single_class_source():
     assert result["n_positive_source"] == 0
     assert result["n_classes_source"] == 1
     assert result["metrics"]["auroc"] is not None
+
+
+def test_evaluate_transfer_holds_out_target_tasks():
+    labels = [0, 1, 0, 1, 0, 1, 0, 1]
+    source = _rows("cot", labels, offset=0.0)
+    target = _rows("react", labels, offset=2.0)
+    for i in range(len(source)):
+        source[i]["task_id"] = f"task-{i}"
+        target[i]["task_id"] = f"task-{i}"
+    result = evaluate_transfer(
+        source + target,
+        "cot",
+        "react",
+        "last",
+        model_name="logistic",
+        n_splits=4,
+    )
+    assert result["task_held_out"] is True
+    assert result["n_splits"] == 4
+    assert result["fold_source_sizes"]
+    assert all(size < len(source) for size in result["fold_source_sizes"])

@@ -13,6 +13,8 @@ from typing import Any
 from lab.common import extract_plan
 
 CHECKPOINTS = ("first", "p25", "p50", "p75", "last")
+ONLINE_CHECKPOINTS = ("k1", "k2", "k3", "k4", "k6")
+ALL_CHECKPOINTS = ONLINE_CHECKPOINTS + CHECKPOINTS
 _RATIOS = {"p25": 0.25, "p50": 0.50, "p75": 0.75}
 
 FEATURE_NAMES = [
@@ -29,6 +31,14 @@ FEATURE_NAMES = [
     "plan_parse_failed",
     "plan_step_count",
 ]
+
+# Features that are observable in the prefix but diagnose the failure cause
+# almost directly. They are excluded from the primary model feature set and
+# reported only in the single-feature / all-feature diagnostics.
+OUTCOME_ADJACENT_FEATURES = ("has_answer", "plan_parse_failed", "format_hint_count")
+PRIMARY_FEATURE_NAMES = tuple(
+    name for name in FEATURE_NAMES if name not in OUTCOME_ADJACENT_FEATURES
+)
 
 _ERROR_MARKERS = (
     "error",
@@ -72,9 +82,18 @@ def split_trace_steps(trace: list[dict[str, Any]] | None) -> list[list[dict[str,
     return steps
 
 
-def checkpoint_steps(checkpoint: str, total_steps: int) -> int:
-    """Return the prefix step count for a named checkpoint."""
+def checkpoint_prefix_steps(checkpoint: str, total_steps: int) -> int | None:
+    """Return prefix step count for a named checkpoint.
+
+    Fixed online checkpoints (k1/k2/k3/k4/k6) return None when the run ended
+    before that step: such a run has no observable k-step prefix in an online
+    setting. Offline progress checkpoints use the final trajectory length and
+    are kept only as retrospective diagnostics.
+    """
     total = max(1, int(total_steps))
+    if checkpoint in ONLINE_CHECKPOINTS:
+        k = int(checkpoint[1:])
+        return k if total >= k else None
     if checkpoint == "first":
         return 1
     if checkpoint == "last":
@@ -82,6 +101,14 @@ def checkpoint_steps(checkpoint: str, total_steps: int) -> int:
     if checkpoint not in _RATIOS:
         raise ValueError(f"unknown checkpoint: {checkpoint}")
     return max(1, min(total, math.ceil(total * _RATIOS[checkpoint])))
+
+
+def checkpoint_steps(checkpoint: str, total_steps: int) -> int:
+    """Compatibility helper returning a usable prefix step count."""
+    prefix = checkpoint_prefix_steps(checkpoint, total_steps)
+    if prefix is not None:
+        return prefix
+    return min(int(checkpoint[1:]), max(1, int(total_steps)))
 
 
 def _event_text(event: dict[str, Any]) -> str:
@@ -180,15 +207,21 @@ def build_rows_for_payload(
     config = payload.get("config") or {}
     max_steps = int(config.get("max_steps") or 12)
     success = bool(result.get("success"))
+    task = payload.get("task") if isinstance(payload.get("task"), dict) else {}
+    bucket = task.get("bucket") or payload.get("bucket") or "unknown"
     rows: list[dict[str, Any]] = []
     for checkpoint in checkpoints:
-        prefix_steps = checkpoint_steps(checkpoint, total_steps)
+        prefix_steps = checkpoint_prefix_steps(checkpoint, total_steps)
+        if prefix_steps is None:
+            continue
         rows.append(
             {
                 "task_id": str(payload.get("task_id", "")),
                 "paradigm": str(payload.get("paradigm", "")),
+                "bucket": str(bucket),
                 "run_timestamp": str(payload.get("timestamp", "")),
                 "checkpoint": checkpoint,
+                "checkpoint_kind": "online" if checkpoint in ONLINE_CHECKPOINTS else "offline",
                 "prefix_steps": prefix_steps,
                 "total_steps": total_steps,
                 "label": 0 if success else 1,

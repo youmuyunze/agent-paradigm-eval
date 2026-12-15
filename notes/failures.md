@@ -16,6 +16,11 @@
 | 2026-12-15 | - | - | - | Phase 2 评估中 rule 风险分可能 >1，触发 `ValueError: y_prob contains values greater than 1: 1.5` | 仅在分数位于 [0,1] 时计算 Brier，否则记 None |
 | 2026-12-15 | react / plan | 全部 | 样本不足 | 20 条任务中 ReAct 仅 b1-007 失败、Plan 仅 b1-005 失败；跨范式迁移目标每范式仅 1 个正类，指标不可判定 | 后续需扩大任务数、重复次数或增加难例，不能把当前指标当结论 |
 | 2026-12-15 | 全部 | 全部 | 评估设计限制 | 检查点按完整轨迹步数回看（first/p25/p50/p75/last），不是在线部署触发器；majority OOF 因折间常数折差异 AUROC 非 0.5 | 报告中如实说明；后续可改为固定步预算或在线触发器评估 |
+| 2026-12-15 | 全部 | 全部 | 迁移评估协议问题 | 第一版跨范式迁移在源/目标使用同一批 48 条任务的 task_id 训练/测试，属于任务泄漏，不能证明范式迁移 | 第二版改为按 task_id 留出目标任务组（GroupKFold），`task_held_out=True`；结果见 `reports/phase2_results.json` |
+| 2026-12-15 | 全部 | 全部 | 结果邻近特征 | `has_answer`/`plan_parse_failed`/`format_hint_count` 与前缀答案/错误状态距离过近，可能泄漏结果信号 | 主模型改用 9 维 `PRIMARY_FEATURE_NAMES` 排除；三者仅保留在 single_feature_auroc 诊断和 rule 基线；待做全 12 维与 9 维并列消融 |
+| 2026-12-15 | 全部 | 全部 | 在线检查点样本不足 | k2 后 CoT 无 rows；ReAct 仅 5 个失败（k3=2、k4=1、k6=0），Plan 10 个失败（k6=2）；后期指标（如 ReAct k3 MLP 0.964、Plan k6 1.000）来自极少正类，不具稳定统计意义 | 如实报告并限制结论；扩题/重复增加正类后再评估，不用造必败题凑数 |
+| 2026-12-15 | react/plan | h2-003,h2-008 | 判分敏感性 | 严格 exact 判分把尾随零格式（42.5 vs 42.50、178.8 vs 178.80）计为失败；数值归一化后 ReAct 29→31、Plan 24→26 成功，CoT 不变 | 主结果仍用严格 exact；由 `forecast/grade_sensitivity.py` 单独报告限制 |
+| 2026-12-15 | 全部 | 全部 | 桶效应 | CoT 失败集中在 one_lookup 15/15、code_fix 14/14（no_tool 2/19），单范式 CoT 指标含任务桶效应 | 结果增加 bucket_counts 与 by_bucket；报告中必须分桶解释 |
 | 2026-12-15 | 全部 | 全部 | MVP 口径修正 | 用户指出 MVP 核心应是“只用可观测轨迹特征做早期失败预警 + 预测器跨 CoT/ReAct/Plan 迁移”，而非先做三范式横评 | 三范式对照改标为数据底座；MVP 核心新增全部 6 个跨范式方向与 `forecast/run_mvp.py`，旧名 `run_phase2` 保留兼容 |
 | 2026-12-15 | 全部 | 全部 | 跨范式评估限制 | 全 6 方向迁移结果混合不稳定；ReAct 5/48、Plan 10/48 失败正类仍少；单类源已用 `insufficient_source_classes` 标记 | 只作探索性描述，不作“迁移可行/不可行”的结论 |
 | 2026-12-15 | react / plan | h2-003, h2-008 | wrong_answer | 模型答 42.5 / 178.8，判分期望 42.50 / 178.80；严格 exact 比较把尾随零格式差异算成错误（提示词已要求保留两位小数） | 属格式问题而非数值算错；保留严格判分并在报告中说明，不改成宽松判分以免改变口径 |

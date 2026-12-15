@@ -97,49 +97,69 @@
 - Plan 10 个失败：5 个 `plan_parse_error`（b1-005、h1-005、h1-006、h1-008、h1-010），5 个 `wrong_answer`（h1-004 答 46；h2-001 答 730.0 vs 552.25；h2-002 答 6；h2-003 答 42.5；h2-008 答 178.8）。其中 h2-003/h2-008 同样是尾随零问题。
 - 加入 hard 题后，Plan 成功率低于 ReAct（38/48 vs 43/48），token 仍远高于 ReAct（3832.3 vs 1081.2），H2 仍未得到支持；两范式 code_fix 均 14/14，但 one_lookup 上各有 4 条失败。
 
-## MVP 核心结果（可观测前缀特征早期失败预警 + 跨范式迁移，探索性）
+## MVP 核心结果（只用可观测轨迹前缀特征做早期失败预警 + 预测器跨 CoT/ReAct/Plan 迁移，探索性）
 
-运行时间：2026-12-15。**预注册计划与限制见 `docs/PHASE2_PLAN.md`**；结果是探索性的，不宣称原创或正结果。
+运行时间：2026-12-15（第二版协议）。预注册计划与限制见 `docs/PHASE2_PLAN.md`；结果是探索性的，不宣称原创或正结果。
 
-- 数据：`runs/` 中 48 条任务 × 3 范式 = 144 个 payload（每个 `(task_id, paradigm)` 取最新）；按 `first / p25 / p50 / p75 / last` 五个进度检查点生成 720 行前缀样本。
-- 特征：12 维可观测前缀特征（token、增长比、工具 action、重复率、错误 observation、格式提示、STEP_DONE、has_answer、plan 解析状态等）；不使用 `success`/`failure_label`、隐藏状态、最终答案内容或未来事件（检查点本身按完整轨迹步数回看，是离线分析口径）。
-- 评估：同范式内按 `task_id` 做 5 折 GroupKFold（shuffle=True, seed=0）OOF；模型为 majority、rule、logistic、PyTorch MLP（12→16→8→1，150 epochs）。跨范式迁移：对 {cot, react, plan} 的所有有序源→目标组合（6 个方向）分别训练并直接预测目标，记录源/目标正类数。完整数字见 `reports/phase2_results.json`（`within_paradigm` 与 `cross_paradigm[checkpoint][source][target][model]`）。失败正类：CoT 31/48、ReAct 5/48、Plan 10/48（标签 1=失败）。
+- 数据：`runs/` 中 48 条任务 × 3 范式 = 144 个 payload（每个 `(task_id, paradigm)` 取最新）；共 1077 行前缀样本（在线固定步检查点仅保留到达该步的 run；离线进度检查点为回顾性附录）。
+- 特征：**主模型只用 9 维纯前缀特征**，排除结果邻近的 `has_answer`、`plan_parse_failed`、`format_hint_count`（这 3 个仍在 `single_feature_auroc` 与 rule 基线诊断中报告）；不使用 `success`/`failure_label`、隐藏状态、最终答案内容或未来事件。
+- 检查点：**在线 k=1,2,3,4,6** 只读取第 k 步之前的 trace（未到 k 步的 run 跳过，不补造）；离线 `first/p25/p50/p75/last` 按最终轨迹长度回看，只作为附录，不是在线触发器。
+- 评估：
+  - 同范式内：按 `task_id` 做 5 折 GroupKFold（shuffle=True, seed=0）OOF；模型为 majority、rule、logistic、PyTorch MLP（9→16→8→1，150 epochs）。
+  - 跨范式：枚举全部 6 个有序源→目标方向；**按 task_id 留出目标任务组**（每一折把目标测试任务从源范式训练集中剔除），再在目标范式留出任务上预测；记录源/目标正类数、每折源样本数、状态与指标。
+  - 完整数字见 `reports/phase2_results.json`（`within_paradigm[paradigm][checkpoint][model]`、`cross_paradigm[checkpoint][source][target][model]`、`by_bucket`）。
 
-同范式内（每格 AUROC / AUPRC / recall@10%FPR；CoT 只有 1 步，五个检查点相同）：
+按桶失败数（说明任务桶效应；CoT 失败高度集中在无工具桶）：
+- CoT：no_tool 2/19 失败，one_lookup 15/15，code_fix 14/14。
+- ReAct：no_tool 1/19，one_lookup 4/15，code_fix 0/14。
+- Plan-and-Execute：no_tool 6/19，one_lookup 4/15，code_fix 0/14。
 
-| 范式 | 检查点 | 失败/总数 | majority AUROC | rule | logistic | MLP |
-|---|---|---:|---:|---|---|---|
-| CoT | first..last | 31/48 | 0.433 | 0.661 / 0.760 / 0.323 | 0.835 / 0.893 / 0.290 | 0.864 / 0.912 / 0.419 |
-| ReAct | first | 5/48 | 0.307 | 0.658 / 0.204 / 0.200 | 0.491 / 0.114 / 0.000 | 0.616 / 0.171 / 0.000 |
-| ReAct | p25 | 5/48 | 0.307 | 0.637 / 0.204 / 0.200 | 0.672 / 0.165 / 0.000 | 0.728 / 0.242 / 0.400 |
-| ReAct | p50 | 5/48 | 0.307 | 0.560 / 0.204 / 0.200 | 0.370 / 0.094 / 0.000 | 0.477 / 0.358 / 0.400 |
-| ReAct | p75 | 5/48 | 0.307 | 0.519 / 0.153 / 0.200 | 0.221 / 0.077 / 0.000 | 0.465 / 0.112 / 0.000 |
-| ReAct | last | 5/48 | 0.307 | 0.453 / 0.150 / 0.200 | 0.263 / 0.081 / 0.000 | 0.430 / 0.107 / 0.000 |
-| Plan | first | 10/48 | 0.325 | 0.750 / 0.604 / 0.500 | 0.576 / 0.599 / 0.500 | 0.692 / 0.637 / 0.500 |
-| Plan | p25 | 10/48 | 0.325 | 0.724 / 0.604 / 0.500 | 0.700 / 0.631 / 0.500 | 0.755 / 0.655 / 0.500 |
-| Plan | p50 | 10/48 | 0.325 | 0.721 / 0.683 / 0.600 | 0.666 / 0.671 / 0.600 | 0.858 / 0.754 / 0.600 |
-| Plan | p75 | 10/48 | 0.325 | 0.717 / 0.685 / 0.600 | 0.661 / 0.661 / 0.600 | 0.772 / 0.721 / 0.700 |
-| Plan | last | 10/48 | 0.325 | 0.718 / 0.669 / 0.600 | 0.779 / 0.715 / 0.600 | 0.834 / 0.736 / 0.600 |
+同范式内在线检查点（每格 AUROC / AUPRC / recall@10%FPR；`n` 为到达该步的 run 数，`pos` 为失败数）：
 
-观察（48 条任务 × 1 次，正类仍少，均不作统计结论）：
-- CoT 失败样本最多（31/48），且有弱到中等信号：MLP AUROC 0.864 / AUPRC 0.912 / recall@10%FPR 0.419；logistic 0.835 / 0.893 / 0.290；rule 0.661 / 0.760 / 0.323。
-- ReAct 仅 5 个失败：MLP 在 p25 达 AUROC 0.728 / AUPRC 0.242 / recall@10%FPR 0.400，但其它检查点接近随机或反向（first 0.616、p50 0.477、p75 0.465、last 0.430）；rule 0.453–0.658。不能稳定预警。
-- Plan 有 10 个失败：MLP 在 p50 达 AUROC 0.858 / AUPRC 0.754 / recall@10%FPR 0.600；logistic 在 last 为 0.779 / 0.715 / 0.600；但仍只有 10 个正类、单数据集、单次运行，不能当泛化结果。
-- 跨范式迁移（全部 6 个源→目标方向，每个检查点在源范式行上训练、在目标范式行上预测；仅描述性结论）：
-  - CoT→Plan（目标 10 个正类）：logistic first..last AUROC 0.721 / 0.736 / 0.751 / 0.788 / 0.796（AUPRC 0.640 / 0.644 / 0.647 / 0.700 / 0.676）；MLP 在 Plan 目标恒为 0.250 / 0.162。
-  - Plan→CoT（目标 31 个正类、源 10 个正类）：logistic p25..last 约 0.835 / 0.835 / 0.837 / 0.839（first 仅 0.165）；MLP 在 0.195–0.516 间波动。
-  - React→Plan（目标 10 个正类、源 5 个正类）：logistic first..last 约 0.279–0.792（p75 0.792、last 0.726）；MLP 约 0.379–0.689；前段偏弱。
-  - CoT→React 与 Plan→React（目标均只有 5 个正类）：AUROC 约在 0.39–0.80 间大幅波动；React→CoT：logistic 多数检查点 0.165–0.216，MLP 仅 p50 约 0.797，不稳定。
-  - **结论：当前 48 条任务 × 1 次、ReAct/Plan 分别只有 5 / 10 个失败正类的样本下，迁移信号混合且不稳定；不能宣称迁移可行或不可行。** 完整逐项数字（含 majority / logistic / MLP、5 个检查点与源目标正类数）见 `reports/phase2_results.json`。
-- 限制：48 条任务 × 1 次、单模型；ReAct 5 个失败、Plan 10 个失败，正类过少；检查点按完整轨迹长度回看，不是在线部署触发器；严格 exact 判分把 h2-003 / h2-008 的尾随零格式差异计入 `wrong_answer`；majority 的分组折常数因折间基准率不同产生非 0.5 AUROC。
-- 预测器演示：`forecast/train.py` 按 `cot:last, react:p25, plan:p50` 训练并保存 3 个 PyTorch MLP artifact（`reports/phase2_mlp_*.pt`，全部数据演示，不是泛化证据）；`forecast/predict.py` 可加载 artifact 对单条 run payload 输出 risk（例：p50 Plan 模型对 b1-005 输出约 0.9995）。泛化评估只看上面的 GroupKFold 结果。
+| 范式 | 检查点 | n / pos | rule | logistic | MLP |
+|---|---|---:|---|---|---|
+| CoT | k1 | 48 / 31 | 0.661 / 0.760 / 0.323 | 0.822 / 0.866 / 0.290 | 0.722 / 0.739 / 0.032 |
+| CoT | k2–k6 | 0（全部 1 步结束） | — | — | — |
+| ReAct | k1 | 48 / 5 | 0.658 / 0.204 / 0.200 | 0.467 / 0.109 / 0.000 | 0.570 / 0.160 / 0.000 |
+| ReAct | k2 | 29 / 4 | 0.590 / 0.168 / 0.000 | 0.330 / 0.126 / 0.000 | 0.405 / 0.188 / 0.250 |
+| ReAct | k3 | 16 / 2 | 0.000 / 0.096 / 0.000 | 0.607 / 0.577 / 0.500 | 0.964 / 0.833 / 1.000 |
+| ReAct | k4 | 15 / 1 | 0.000 / 0.067 / 0.000 | 0.071 / 0.067 / 0.000 | 0.071 / 0.067 / 0.000 |
+| ReAct | k6 | 14 / 0 | — | — | — |
+| Plan | k1 | 48 / 10 | 0.750 / 0.604 / 0.500 | 0.589 / 0.602 / 0.500 | 0.703 / 0.642 / 0.500 |
+| Plan | k2 | 43 / 5 | 0.587 / 0.193 / 0.200 | 0.200 / 0.086 / 0.000 | 0.642 / 0.425 / 0.400 |
+| Plan | k3 | 43 / 5 | 0.511 / 0.128 / 0.000 | 0.479 / 0.150 / 0.200 | 0.716 / 0.328 / 0.400 |
+| Plan | k4 | 37 / 4 | 0.364 / 0.129 / 0.000 | 0.197 / 0.082 / 0.000 | 0.735 / 0.283 / 0.500 |
+| Plan | k6 | 16 / 2 | 0.000 / 0.096 / 0.000 | 1.000 / 1.000 / 1.000 | 1.000 / 1.000 / 1.000 |
 
-复现 MVP 核心（早期失败预警与跨范式迁移）：
+观察（正类仍少，尤其 ReAct/Plan 的后期检查点；不作统计结论）：
+- CoT 只有 1 步，k2–k6 为空；k1 上 logistic AUROC 0.822 / AUPRC 0.866，但其中包含“任务桶差异”成分（CoT 在 one_lookup/code_fix 几乎必败），不能把 CoT 单范式结果当作纯“轨迹信号”证据。
+- ReAct 只有 5 个失败，k3 的 2 个失败使 MLP 指标看似高（0.964），k4 只有 1 个失败、k6 已无失败行；不能当作稳定早期预警。
+- Plan k1 有 10 个失败，rule AUROC 0.750 / AUPRC 0.604 / recall@10%FPR 0.500，MLP 0.703 / 0.642 / 0.500；k6 只剩 2 个失败正类，logistic/MLP 的 1.000 没有统计意义。总体上还没有足够正类证明稳定早期预警。
+- 预测器 artifact 仍是演示（`forecast/train.py` 产出，含旧检查点与全特征；不是泛化证据）；泛化评估只以上述 CV 与跨范式结果为准。
+
+跨范式（k1，任务留出 GroupKFold；每格 logistic / MLP 的 AUROC / AUPRC / recall@10%FPR，括号为源正类/目标正类）：
+
+| 源→目标 | 源/目标正类 | logistic | MLP |
+|---|---:|---|---|
+| CoT→ReAct | 31/5 | 0.347 / 0.096 / 0.000 | 0.440 / 0.133 / 0.200 |
+| CoT→Plan | 31/10 | 0.729 / 0.640 / 0.500 | 0.763 / 0.578 / 0.400 |
+| ReAct→CoT | 5/31 | 0.220 / 0.501 / 0.000 | 0.727 / 0.834 / 0.355 |
+| ReAct→Plan | 5/10 | 0.332 / 0.171 / 0.000 | 0.470 / 0.224 / 0.000 |
+| Plan→CoT | 10/31 | 0.615 / 0.755 / 0.129 | 0.380 / 0.553 / 0.000 |
+| Plan→ReAct | 10/5 | 0.607 / 0.229 / 0.200 | 0.835 / 0.332 / 0.400 |
+
+- k2 之后 CoT 目标/源均无 rows（CoT 只有 1 步），跨范式只剩 ReAct↔Plan：k2 logistic 双向 AUROC 0.38–0.44；k3 Plan→ReAct logistic 0.786 但目标仅 2 个正类；k4 目标正类 ≤4；k6 目标正类 0–2，大量状态 `insufficient_target_classes`/`no_rows`。完整结果在 JSON。
+- **结论（第二版，任务留出协议）：** 同范式内只有 CoT 的弱到中等信号与 Plan k1 的弱信号，且 CoT 受任务桶效应影响；跨范式任务留出后信号大多接近随机或随检查点大幅波动，不能宣称“迁移可行”或“迁移不可行”。当前 48 条任务 × 1 次、ReAct 5 个失败 / Plan 10 个失败是根本限制，需要在后续扩题重跑中增加正类样本，而不能靠改判分器或造必败题凑数。
+- 单特征消融：12 个特征的 `single_feature_auroc` 在 `reports/phase2_results.json` 的每个 within 结果中；结果邻近特征 `has_answer`、`plan_parse_failed`、`format_hint_count` 已从主模型特征集移除，但仍保留在 rule 基线和诊断字段中。
+- 严格判分 vs 数值归一化判分敏感性：`forecast/grade_sensitivity.py` 输出 `reports/grade_sensitivity.json`：34 条 exact 任务中，CoT 严格 17 成功、数值归一化仍 17；ReAct 29 → 31（翻 2 条：h2-003 42.5 vs 42.50、h2-008 178.8 vs 178.80）；Plan 24 → 26（同样两条）。主结果仍使用严格 exact 标签；这 4 个格式伪影已在结果中保留并单独报告。
+- 限制：48 条任务 × 1 次、单模型、单次运行；ReAct 5 个失败、Plan 10 个失败，正类过少；检查点是离线回看 + 在线固定步的混合报告，在线检查点后期样本越来越少；`temperature=0` 的重复运行是确定性的，不能当独立样本；当前未扩题到更多任务，也未做更复杂模型/更多随机种子；majority 的分组折常数因折间基准率不同产生非 0.5 AUROC；框架对照仍是扩展，不影响 MVP 核心结论。
+
+复现第二版 MVP 核心：
 ```powershell
 python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
 # 历史同名入口：python -m forecast.run_phase2 ...
-python -m forecast.train --runs-dir runs --out-dir reports
-python -m forecast.predict --model reports\phase2_mlp_plan_p50.pt --payload runs\20261215-131549-324129_b1-005_plan_r1.json
+python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl --out reports/grade_sensitivity.json
+python -m pytest -q
 ```
 
 ## 扩展结果（非 MVP 核心）：Phase 3 框架对照（基础 20 条，探索性）
@@ -207,9 +227,11 @@ agent-paradigm-eval/
   forecast/run_phase2.py     ← 历史同名入口（同 MVP 核心逻辑）
   forecast/train.py          ← 训练并保存预测器 artifact
   forecast/predict.py        ← 加载 artifact 对单条 payload 预测
+  forecast/grade_sensitivity.py ← 严格 exact vs 数值归一化判分敏感性检查
   eval/grade.py              ← 独立判分脚本
   eval/run.py                ← 运行 runner（含 Phase 3 框架名）
   reports/phase2_results.json← MVP 核心评估结果（入库）
+  reports/grade_sensitivity.json← 判分敏感性结果（入库）
   reports/phase2_mlp_*.pt    ← 演示用 PyTorch 预测器 artifact（入库）
   pytest.ini                 ← pytest testpaths=tests
   tests/                     ← 单元测试
@@ -240,11 +262,12 @@ python -m eval.run --tasks tasks/tasks.jsonl --paradigms langchain_react,langcha
 python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
 # 或历史同名入口：
 python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl --out reports/grade_sensitivity.json
 python -m forecast.train --runs-dir runs --out-dir reports
 ```
 
-> `eval.run` 已实现并跑通基础 20 条 × 3 范式、扩展 48 条 × 3 范式、基础 20 条 × 3 框架；`python -m pytest -q` 当前 24 个测试全部通过。`runs/` 不在仓库里，复现结果需先运行上面的评测命令生成 payload。
+> `eval.run` 已实现并跑通基础 20 条 × 3 范式、扩展 48 条 × 3 范式、基础 20 条 × 3 框架；`python -m pytest -q` 当前 30 个测试全部通过。`runs/` 不在仓库里，复现结果需先运行上面的评测命令生成 payload。
 
 ## 下一步
 
-MVP 核心已实现并跑通：只用可观测轨迹前缀特征的早期失败预警 + 6 个源→目标跨范式迁移矩阵 + 可加载预测器 artifact；三范式对照是数据底座，Phase 3 框架对照是扩展。剩余可选项：扩大任务集/重复次数以增加 ReAct/Plan 的失败正类样本（当前 ReAct 5 个失败、Plan 10 个失败，迁移结论不稳定），以及把框架对照扩到 hard/48 条任务；当前版本不宣称原创方法或正结果。
+MVP 核心第二版协议已跑通：在线固定步检查点（k1/k2/k3/k4/k6）+ 离线回看附录；主模型 9 维纯前缀特征（排除 `has_answer`/`plan_parse_failed`/`format_hint_count`）；同范式内按 task_id 分组 CV；跨范式 6 方向全部按 task_id 留出目标任务组；另做分桶失败统计与严格 exact vs 数值归一化判分敏感性检查。当前 48 条任务 × 1 次下仍只有 CoT 的弱到中等信号与 Plan k1 的弱信号，ReAct 5 个失败 / Plan 10 个失败，跨范式迁移信号不稳定，不能判定可行/不可行。下一步应扩题/增加重复以增加正类样本（优先 one_lookup/no_tool 的 ReAct/Plan 难例），或可选把框架对照扩到 48 条；当前版本不宣称原创方法或正结果。
