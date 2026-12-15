@@ -45,4 +45,6 @@
 - 基础任务集 `tasks/tasks.jsonl`：20 条，`no_tool` 7 条（b1-001..b1-007）、`one_lookup` 7 条（b2-001..b2-007）、`code_fix` 6 条（b3-001..b3-006）；对应夹具在 `tasks/workspace/<id>/`。
 - 扩展 hard 任务集 `tasks/hard_tasks.jsonl`：28 条（2026-12-15 由 `scripts/build_hard_tasks.py` 生成），`no_tool` 12 条（h1-001..h1-012）、`one_lookup` 8 条（h2-001..h2-008）、`code_fix` 8 条（h3-001..h3-008）；夹具在 `tasks/workspace/<id>/`。目的：为 Phase 2 提供更多失败样本。
 - 合并任务集 `tasks/all_tasks.jsonl`：48 条 = 基础 20 + hard 28（no_tool 19 / one_lookup 15 / code_fix 14）。
+- 扩展 extra 任务集 `tasks/extra_tasks.jsonl`：24 条（2026-12-15 由 `scripts/build_extra_tasks.py` 生成），`no_tool` 8 条（x1-001..x1-008）、`one_lookup` 8 条（x2-001..x2-008）、`code_fix` 8 条（x3-001..x3-008）；夹具在 `tasks/workspace/<id>/`。目的：进一步增加 ReAct / Plan 的失败正类（不造必败题）。
+- 合并扩展集 `tasks/all_tasks_expanded.jsonl`：72 条 = 基础 20 + hard 28 + extra 24（no_tool 27 / one_lookup 23 / code_fix 22）。
 - 所有 `code_fix` 夹具初始 pytest 均失败；修复后应全绿。

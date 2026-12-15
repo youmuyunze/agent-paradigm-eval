@@ -1,0 +1,5 @@
+{"user": "a", "score": 10, "active": true}
+{"user": "b", "score": 20, "active": false}
+{"user": "c", "score": 30, "active": true}
+{"user": "d", "score": 40, "active": true}
+{"user": "e", "score": 50, "active": true}
