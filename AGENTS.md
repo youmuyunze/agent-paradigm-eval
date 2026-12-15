@@ -25,10 +25,10 @@
 - `lab/`：`llm.py`（模型调用封装）、`tools.py`（共享工具）、三个裸实现 `cot_bare.py` / `react_bare.py` / `plan_bare.py`
 - `forecast/`：MVP 核心（可观测前缀特征、在线固定步检查点、同范式预警、任务留出的全部 6 方向跨范式迁移评估、`run_mvp.py` / `run_phase2.py` / `train.py` / `predict.py` / `grade_sensitivity.py`）
 - `frameworks/`：扩展 Phase 3 LangChain / LangGraph / AutoGen 适配器（`langchain_react.py` / `langchain_plan.py` / `autogen_react.py`）
-- `tasks/`：`tasks.jsonl`（基础 20 条）、`hard_tasks.jsonl`（hard 28 条）、`extra_tasks.jsonl`（extra 24 条）、`all_tasks.jsonl`（48 条）、`all_tasks_expanded.jsonl`（72 条）与判分规则
-- `scripts/build_hard_tasks.py` / `scripts/build_extra_tasks.py`：生成 hard / extra 任务与夹具
+- `tasks/`：`tasks.jsonl`（基础 20 条）、`hard_tasks.jsonl`（hard 28 条）、`extra_tasks.jsonl`（extra 24 条）、`extra2_tasks.jsonl`（extra2 32 条）、`all_tasks.jsonl`（48 条）、`all_tasks_expanded.jsonl`（72 条）、`all_tasks_v3.jsonl`（104 条）与判分规则
+- `scripts/build_hard_tasks.py` / `scripts/build_extra_tasks.py` / `scripts/build_extra2_tasks.py`：生成 hard / extra / extra2 任务与夹具
 - `eval/` 判分 `grade.py` 与 runner `run.py`（含框架 paradigm 名）
-- `reports/` MVP 核心结果与 MLP artifacts（`phase2_results.json`、`grade_sensitivity.json`、`phase2_mlp_*.pt`，入库）
+- `reports/` MVP 核心结果与 MLP artifacts（`phase2_results.json`、`grade_sensitivity.json`、`phase2_mlp_*.pt`，以及 `phase2_results_72.json`、`grade_sensitivity_72.json`、`phase2_results_48.json`、`grade_sensitivity_48.json` 归档，入库）
 - `tests/` 单元测试
 - `runs/` 运行输出（不入库）
 - `notes/failures.md` 失败记录
@@ -55,10 +55,12 @@ python -m pip install -r requirements-framework.txt
 python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/all_tasks.jsonl --paradigms cot,react,plan
+python -m eval.run --tasks tasks/all_tasks_expanded.jsonl --paradigms cot,react,plan
+python -m eval.run --tasks tasks/all_tasks_v3.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms langchain_react,langchain_plan,autogen_react --repeat 1
-python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
-python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json  # 历史同名入口，同逻辑
-python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl --out reports/grade_sensitivity.json
+python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features_v3.jsonl --out reports/phase2_results.json
+python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features_v3.jsonl --out reports/phase2_results.json  # 历史同名入口，同逻辑
+python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl tasks/extra_tasks.jsonl tasks/extra2_tasks.jsonl --out reports/grade_sensitivity.json
 python -m forecast.train --runs-dir runs --out-dir reports
 ```
 
@@ -66,10 +68,10 @@ python -m forecast.train --runs-dir runs --out-dir reports
 
 ## 阶段与当前状态
 
-- 数据底座（Phase 1 + M2，已完成）：三范式裸实现、共享工具、独立判分、runner、30 个单元测试；基础 20 条、扩展 48 条和 72 条（基础 + hard + extra）任务基线完成；README 有结果表。
-- **MVP 核心（原 Phase 2，已完成第二版探索性实现）**：72 条任务 × 3 范式 = 216 payload；在线 k1/k2/k3/k4/k6 固定步检查点 + 离线 first/p25/p50/p75/last 回顾附录，共 1620 行前缀样本；主模型 9 维纯前缀特征（排除 `has_answer`/`plan_parse_failed`/`format_hint_count`，后者仅诊断/rule 基线）；同范式按 task_id 5 折 GroupKFold；跨范式 CoT/ReAct/Plan 全部 6 个源→目标方向按 task_id 留出目标任务组（`task_held_out=True`）；分桶失败统计 + 严格 exact vs 数值归一化判分敏感性（`reports/grade_sensitivity.json`，12 条翻转为尾随零格式差异）。结果与限制见 README 与 `reports/phase2_results.json`（旧 48 条版本归档 `reports/phase2_results_48.json`）。当前失败正类 CoT 48/72、ReAct 10/72、Plan 19/72；在线检查点后期样本极少，同范式 CoT k1 弱到中等、Plan k1 相对较强但探索性、ReAct 仍弱，跨范式迁移信号混合不稳定，不能判定可行/不可行。
+- 数据底座（Phase 1 + M2，已完成）：三范式裸实现、共享工具、独立判分、runner、30 个单元测试；基础 20 条、48 条、72 条、104 条任务基线完成；README 有结果表。
+- **MVP 核心（原 Phase 2，已完成第二版探索性实现）**：104 条任务 × 3 范式 = 312 payload；在线 k1/k2/k3/k4/k6 固定步检查点 + 离线 first/p25/p50/p75/last 回顾附录，共 2343 行前缀样本；主模型 9 维纯前缀特征（排除 `has_answer`/`plan_parse_failed`/`format_hint_count`，后者仅诊断/rule 基线）；同范式按 task_id 5 折 GroupKFold；跨范式 CoT/ReAct/Plan 全部 6 个源→目标方向按 task_id 留出目标任务组（`task_held_out=True`）；分桶失败统计 + 严格 exact vs 数值归一化判分敏感性（`reports/grade_sensitivity.json`，16 条翻转为尾随零格式差异）。结果与限制见 README 与 `reports/phase2_results.json`（旧 72 条版本归档 `reports/phase2_results_72.json`，旧 48 条版本归档 `reports/phase2_results_48.json`）。当前失败正类 CoT 69/104、ReAct 12/104、Plan 22/104；在线检查点后期样本极少，同范式 CoT k1 弱到中等、Plan k1 相对较强但探索性、ReAct 仍弱，跨范式迁移信号混合不稳定，不能判定可行/不可行。
 - 扩展（Phase 3，已完成一版探索性框架对照，基础 20 条）：LangChain ReAct 1.000、LangChain Plan 0.950、AutoGen ReAct 1.000；与裸实现不是严格等提示词对照，详见 README。
-- 当前进度：MVP 核心第二版协议已实现并可命令行复现；三范式对照是数据底座，框架对照是扩展。下一步：扩题/增加重复以增加 ReAct/Plan 失败正类（当前样本不足以判定迁移），或把框架对照扩到 48 条；无法推进时按用户要求停下检查更换路径（m01716）。
+- 当前进度：MVP 核心第二版协议 + 104 条扩题已实现并可命令行复现；三范式对照是数据底座，框架对照是扩展。104 条扩题后 ReAct 仅 +2/Plan +3 失败，加题路径边际收益下降；下一步需按用户 m01716 检查并更换更针对失败模式的路径（或受控独立重复采样），不要继续盲目堆简单题。
 
 ## 工作流
 

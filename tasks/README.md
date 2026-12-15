@@ -47,4 +47,6 @@
 - 合并任务集 `tasks/all_tasks.jsonl`：48 条 = 基础 20 + hard 28（no_tool 19 / one_lookup 15 / code_fix 14）。
 - 扩展 extra 任务集 `tasks/extra_tasks.jsonl`：24 条（2026-12-15 由 `scripts/build_extra_tasks.py` 生成），`no_tool` 8 条（x1-001..x1-008）、`one_lookup` 8 条（x2-001..x2-008）、`code_fix` 8 条（x3-001..x3-008）；夹具在 `tasks/workspace/<id>/`。目的：进一步增加 ReAct / Plan 的失败正类（不造必败题）。
 - 合并扩展集 `tasks/all_tasks_expanded.jsonl`：72 条 = 基础 20 + hard 28 + extra 24（no_tool 27 / one_lookup 23 / code_fix 22）。
+- 扩展 extra2 任务集 `tasks/extra2_tasks.jsonl`：32 条（2026-12-15 由 `scripts/build_extra2_tasks.py` 生成），`no_tool` 12 条（y1-001..y1-012）、`one_lookup` 12 条（y2-001..y2-012）、`code_fix` 8 条（y3-001..y3-008）；夹具在 `tasks/workspace/<id>/`。目的：继续增加 ReAct / Plan 失败正类（不造必败题）；实测只新增 ReAct +2、Plan +3 失败正类。
+- 合并扩展集 `tasks/all_tasks_v3.jsonl`：104 条 = 基础 20 + hard 28 + extra 24 + extra2 32（no_tool 39 / one_lookup 35 / code_fix 30）。
 - 所有 `code_fix` 夹具初始 pytest 均失败；修复后应全绿。

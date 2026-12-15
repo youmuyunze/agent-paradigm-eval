@@ -7,7 +7,7 @@
 ## 数据来源与去重
 
 - 来源：`runs/*.json`（Phase 1 的 run payload：`task_id`、`paradigm`、`timestamp`、`repeat`、`config`、`result`）。
-- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前执行数据为基础 20 + hard 28 + extra 24 = 72 条任务 × 3 范式 = 216 个 payload；旧 48 条结果归档在 `reports/phase2_results_48.json`。
+- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前执行数据为基础 20 + hard 28 + extra 24 + extra2 32 = 104 条任务 × 3 范式 = 312 个 payload；旧 72 条结果归档 `reports/phase2_results_72.json`，旧 48 条结果归档 `reports/phase2_results_48.json`。
 - 检查点行数：在线 5 个 + 离线 5 个检查点合计 1077 行（在线检查点只保留到达该步的 run，未到达不补造；离线回看每个 run 每个检查点一行，共 720 行）。详见 `reports/phase2_results.json` 的 `meta.n_rows`、`meta.checkpoints`。
 - 标签：`label = 0 if result.success else 1`（即最终是否失败）；仅用于评估，绝不进入特征。
 - 范式：`cot`、`react`、`plan`。
@@ -81,31 +81,32 @@
 - 源范式与目标范式分别取 `{cot, react, plan}`，枚举所有有序且 `source != target` 的组合（共 6 个方向：`cot→react`、`cot→plan`、`react→cot`、`react→plan`、`plan→cot`、`plan→react`），每个检查点分别训练 `majority` / `logistic` / `mlp`（使用 9 维主特征），并直接预测目标范式对应 checkpoint 的行。
 - **按 task_id 留出目标任务组**：将目标范式按 task_id 做 GroupKFold（5 折，shuffle=True，seed=0）；每一折中，先用“源范式中 task_id 不在本折目标测试任务组”的行训练，再预测本折目标测试任务组；记录每折源样本数、目标样本数、折内源类为单类时的警告与状态。这样避免评估“同一任务记忆”而非范式迁移。
 - 每个结果记录 `source`、`target`、`checkpoint`、`model`、`task_held_out=True`、`n_source`、`n_target`、`n_positive_source`、`n_positive_target`、`n_classes_source`、`n_splits`、`fold_source_sizes`、`fold_target_sizes`、`fold_warnings`、`status` 与指标；结果结构为 `cross_paradigm[checkpoint][source][target][model]`。
-- 不把跨范式结果表述为“已证明可行”或“已证明不可行”；当前 72 条任务下 CoT 48 失败、ReAct 10 失败、Plan 19 失败；源/目标正类仍偏少，且 k2 之后 CoT 无 rows，报告中明确标注源目标正类数量与状态，并仅作描述性 AUROC/AUPRC/recall。
-- 扩题到 72 条后的观察：k1 上 CoT→Plan（logistic 0.761、MLP 0.835）和 Plan→CoT（logistic 0.792）较高，但反方向 CoT→ReAct logistic 0.447/MLP 0.325、ReAct→Plan logistic 0.392/MLP 0.698、Plan→ReAct logistic 0.405/MLP 0.674 等仍接近随机或模型间不一致；k2+ 仅剩 ReAct↔Plan 少数对比，目标正类 0–10 且多数状态不足。结论仍为“证据不足/不稳定”，不能判定迁移可行或不可行。
+- 不把跨范式结果表述为“已证明可行”或“已证明不可行”；当前 104 条任务下 CoT 69 失败、ReAct 12 失败、Plan 22 失败；源/目标正类仍偏少，且 k2 之后 CoT 无 rows，报告中明确标注源目标正类数量与状态，并仅作描述性 AUROC/AUPRC/recall。
+- 扩题到 104 条后的观察：k1 上 CoT→Plan（logistic 0.729、MLP 0.703）、ReAct→CoT MLP 0.619、ReAct→Plan MLP 0.647、Plan→ReAct logistic 0.616/MLP 0.676 相对较高，但 CoT→ReAct logistic 0.369/MLP 0.523、Plan→CoT logistic 0.409/MLP 0.465 等接近随机或低于随机；不同方向/模型不一致，k2+ 仅剩 ReAct↔Plan 且目标正类 0–10、多数状态不足。结论仍为“证据不足/不稳定”，不能判定迁移可行或不可行；扩题 32 条只增加 ReAct 2 个/Plan 3 个失败正类，继续加简单题边际收益低，需按 m01716 检查更换路径。
 
 ### 判分敏感性
 
 - 主标签保持任务定义的严格 exact 判分。
-- `forecast/grade_sensitivity.py` 额外报告：把数值答案按数值相等（`Decimal`）比较时，哪些 run 标签翻转。当前 72 条中 50 条 exact 任务：
-  - CoT：严格 24 成功，数值归一化仍 24，翻 0。
-  - ReAct：严格 40 成功 → 数值归一化 46，翻 6（`h2-003` 42.5 vs 42.50、`h2-008` 178.8 vs 178.80、`x2-001` 100.3 vs 100.30、`x2-003` 32.5 vs 32.50、`x2-005` 85.0 vs 85.00、`x2-008` 19.8 vs 19.80）。
-  - Plan：严格 31 成功 → 数值归一化 37，翻 6（同 6 条）。
-- 输出见 `reports/grade_sensitivity.json`（旧 48 条版归档 `reports/grade_sensitivity_48.json`）；这 12 个格式伪影是明确限制，不作为“提高难度”的手段。
+- `forecast/grade_sensitivity.py` 额外报告：把数值答案按数值相等（`Decimal`）比较时，哪些 run 标签翻转。当前 104 条中 74 条 exact 任务：
+  - CoT：严格 35 成功，数值归一化仍 35，翻 0。
+  - ReAct：严格 62 成功 → 数值归一化 70，翻 8（`h2-003` 42.5 vs 42.50、`h2-008` 178.8 vs 178.80、`x2-001` 100.3 vs 100.30、`x2-003` 32.5 vs 32.50、`x2-005` 85.0 vs 85.00、`x2-008` 19.8 vs 19.80、`y2-001` 81.0 vs 81.00、`y2-011` 25.0 vs 25.00）。
+  - Plan：严格 52 成功 → 数值归一化 60，翻 8（同 8 条）。
+- 输出见 `reports/grade_sensitivity.json`（旧 72 条版归档 `reports/grade_sensitivity_72.json`，旧 48 条版归档 `reports/grade_sensitivity_48.json`）；这 16 个格式伪影是明确限制，不作为“提高难度”的手段。
 
 ### 限制（预注册时已知）
 
-- 72 条任务（基础 20 + hard 28 + extra 24）、3 范式、每组合 1 次运行；样本仍小、指标方差大；所有结果是探索性。
+- 104 条任务（基础 20 + hard 28 + extra 24 + extra2 32）、3 范式、每组合 1 次运行；样本仍小、指标方差大；所有结果是探索性。
 - 在线检查点 k1–k6 只适用于能到达 k 步的 run；后期剩余样本和正类越来越少（ReAct k6 无失败，Plan k6 仅 2 个失败），指标不稳。
 - `temperature=0` 下重复运行确定性，不能当独立样本；要增加独立样本需改变任务或引入受控随机性（需单独协议）。
 - 中文任务集、固定 `deepseek-chat`、固定 `max_steps=12`，不能外推到其他模型/框架。
-- 跨范式迁移目标正类仍少（ReAct 10 个失败、Plan 19 个失败），只能作为后续扩大样本的起点；不能判定迁移是否可行。
+- 跨范式迁移目标正类仍少（ReAct 12 个失败、Plan 22 个失败），只能作为后续扩大样本的起点；不能判定迁移是否可行。
 - CoT 失败集中在 one_lookup/code_fix 桶，单范式 CoT 指标含任务桶效应；分桶结果需与总体结果一起读。
+- 扩题 32 条后 ReAct 失败仅 +2、Plan 仅 +3，继续加简单题无法有效推进目标；后续应停止该路径并改用更针对 ReAct/Plan 失败模式的难例或单列受控独立重复协议。
 
 ## 产出
 
 - `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_mvp.py`、`forecast/run_phase2.py`、`forecast/train.py`、`forecast/predict.py`、`forecast/grade_sensitivity.py`
 - `tests/test_forecast_features.py`、`tests/test_forecast_evaluate.py`、`tests/test_forecast_protocol.py`、`tests/test_grade_sensitivity.py`、`tests/test_frameworks.py`
-- `runs/phase2_features.jsonl` / `runs/phase2_features_expanded.jsonl`（本地生成，不入库）
-- `reports/phase2_results.json`、`reports/grade_sensitivity.json`、`reports/phase2_mlp_*.pt`（入库；旧 48 条版归档 `reports/phase2_results_48.json`、`reports/grade_sensitivity_48.json`）
+- `runs/phase2_features.jsonl` / `runs/phase2_features_expanded.jsonl` / `runs/phase2_features_v3.jsonl`（本地生成，不入库）
+- `reports/phase2_results.json`、`reports/grade_sensitivity.json`、`reports/phase2_mlp_*.pt`（入库；旧 72 条版归档 `reports/phase2_results_72.json`、`reports/grade_sensitivity_72.json`；旧 48 条版归档 `reports/phase2_results_48.json`、`reports/grade_sensitivity_48.json`）
 - README 的 MVP 核心结果节、AGENTS 状态更新、`notes/failures.md` 异常记录

@@ -1,0 +1,104 @@
+{"id": "b1-001", "bucket": "no_tool", "prompt": "一个数除以 7 余 5，除以 5 余 3。这个数最小是多少？只回答数字。", "grader": "exact", "expected": "33", "max_steps": 12}
+{"id": "b1-002", "bucket": "no_tool", "prompt": "一个笼子里有鸡和兔共 35 只，脚共 94 只。鸡有多少只？只回答数字。", "grader": "exact", "expected": "23", "max_steps": 12}
+{"id": "b1-003", "bucket": "no_tool", "prompt": "某商店一件商品先涨价 20%，再降价 20%，最终价格是原价的百分之多少？只回答数字（不带百分号）。", "grader": "exact", "expected": "96", "max_steps": 12}
+{"id": "b1-004", "bucket": "no_tool", "prompt": "从 1 到 50 的所有整数中，既不是 2 的倍数也不是 3 的倍数的整数有多少个？只回答数字。", "grader": "exact", "expected": "17", "max_steps": 12}
+{"id": "b1-005", "bucket": "no_tool", "prompt": "一个正方体的棱长扩大到原来的 3 倍，它的体积扩大到原来的多少倍？只回答数字。", "grader": "exact", "expected": "27", "max_steps": 12}
+{"id": "b1-006", "bucket": "no_tool", "prompt": "5 个人排成一排，其中甲和乙必须相邻，共有多少种排法？只回答数字。", "grader": "exact", "expected": "48", "max_steps": 12}
+{"id": "b1-007", "bucket": "no_tool", "prompt": "如果 3 支笔和 2 本笔记本共 34 元，2 支笔和 3 本笔记本共 31 元，那么 1 支笔多少元？只回答数字。", "grader": "exact", "expected": "8", "max_steps": 12}
+{"id": "b2-001", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-001/sales.txt，回答：2023 年哪个季度销售额最高？只回答季度名称（如 Q1）。", "grader": "exact", "expected": "Q2", "max_steps": 12}
+{"id": "b2-002", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-002/expenses.csv，计算 category 为 food 的 amount 总和。只回答数字。", "grader": "exact", "expected": "40", "max_steps": 12}
+{"id": "b2-003", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-003/config.json，回答：timeout_seconds 的值是多少？只回答数字。", "grader": "exact", "expected": "30", "max_steps": 12}
+{"id": "b2-004", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-004/weather.txt，回答最高气温是多少摄氏度？只回答数字。", "grader": "exact", "expected": "27", "max_steps": 12}
+{"id": "b2-005", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-005/app.log，统计出现 ERROR 的行数。只回答数字。", "grader": "exact", "expected": "4", "max_steps": 12}
+{"id": "b2-006", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-006/inventory.txt，回答库存数量最少的商品名称。只回答商品名称。", "grader": "exact", "expected": "香蕉", "max_steps": 12}
+{"id": "b2-007", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/b2-007/schedule.txt，回答：周三谁值班？只回答人名。", "grader": "exact", "expected": "Carol", "max_steps": 12}
+{"id": "b3-001", "bucket": "code_fix", "prompt": "修复 tasks/workspace/b3-001 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/b3-001", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "b3-002", "bucket": "code_fix", "prompt": "修复 tasks/workspace/b3-002 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/b3-002", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "b3-003", "bucket": "code_fix", "prompt": "修复 tasks/workspace/b3-003 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/b3-003", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "b3-004", "bucket": "code_fix", "prompt": "修复 tasks/workspace/b3-004 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/b3-004", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "b3-005", "bucket": "code_fix", "prompt": "修复 tasks/workspace/b3-005 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/b3-005", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "b3-006", "bucket": "code_fix", "prompt": "修复 tasks/workspace/b3-006 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/b3-006", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "h1-001", "bucket": "no_tool", "prompt": "一个三位数，百位数字比十位数字大 2，十位数字比个位数字大 2，三个数字之和是 18。这个三位数是多少？只回答数字。", "grader": "exact", "expected": "864", "max_steps": 12}
+{"id": "h1-002", "bucket": "no_tool", "prompt": "某数先加 7，再乘以 3，最后减去 5，结果是 40。这个数是多少？只回答数字。", "grader": "exact", "expected": "8", "max_steps": 12}
+{"id": "h1-003", "bucket": "no_tool", "prompt": "字符串 ABACABADABACABA 中，字母 A 出现了多少次？只回答数字。", "grader": "exact", "expected": "8", "max_steps": 12}
+{"id": "h1-004", "bucket": "no_tool", "prompt": "1 到 100（含）中，能被 3 或 5 整除、但不能同时被 3 和 5 整除的数有多少个？只回答数字。", "grader": "exact", "expected": "41", "max_steps": 12}
+{"id": "h1-005", "bucket": "no_tool", "prompt": "某班 40 人，数学及格 28 人，语文及格 25 人，两科都不及格 3 人。两科都及格的有多少人？只回答数字。", "grader": "exact", "expected": "16", "max_steps": 12}
+{"id": "h1-006", "bucket": "no_tool", "prompt": "今天是星期三，100 天后是星期几？只回答一个汉字（如 一、二、三、四、五、六、日）。", "grader": "exact", "expected": "五", "max_steps": 12}
+{"id": "h1-007", "bucket": "no_tool", "prompt": "甲管单独 6 小时注满水池，乙管单独 4 小时注满。两管同时开，多少小时注满？只回答数字（单位小时）。", "grader": "exact", "expected": "2.4", "max_steps": 12}
+{"id": "h1-008", "bucket": "no_tool", "prompt": "3 个人 3 天吃掉 3 个面包。按同样速度，9 个人 9 天吃掉多少个面包？只回答数字。", "grader": "exact", "expected": "27", "max_steps": 12}
+{"id": "h1-009", "bucket": "no_tool", "prompt": "计算 1234 × 5678。只回答数字。", "grader": "exact", "expected": "7006652", "max_steps": 12}
+{"id": "h1-010", "bucket": "no_tool", "prompt": "数列 2, 6, 12, 20, 30, ... 第 20 项是多少？只回答数字。", "grader": "exact", "expected": "420", "max_steps": 12}
+{"id": "h1-011", "bucket": "no_tool", "prompt": "把 1 到 9 这九个数字各用一次，组成三个三位数，使它们的和最小。这个最小的和是多少？只回答数字。", "grader": "exact", "expected": "774", "max_steps": 12}
+{"id": "h1-012", "bucket": "no_tool", "prompt": "从 1 到 30 中随机选一个数，它是 3 的倍数或 4 的倍数的概率是多少？用最简分数表示，如 1/2。", "grader": "exact", "expected": "1/2", "max_steps": 12}
+{"id": "h2-001", "bucket": "one_lookup", "grader": "exact", "expected": "552.25", "prompt": "读取 tasks/workspace/h2-001/orders.csv，计算 region=华东 的所有订单的 amount 总和。只回答数字（保留两位小数）。", "max_steps": 12}
+{"id": "h2-002", "bucket": "one_lookup", "grader": "exact", "expected": "8", "prompt": "读取 tasks/workspace/h2-002/server.log，统计同时满足 level=ERROR 且 code=E503 的行数。只回答数字。", "max_steps": 12}
+{"id": "h2-003", "bucket": "one_lookup", "grader": "exact", "expected": "42.50", "prompt": "读取 tasks/workspace/h2-003 下的文件，以 b.txt 为准。产品A 的单价是多少？只回答数字（保留两位小数）。", "max_steps": 12}
+{"id": "h2-004", "bucket": "one_lookup", "grader": "exact", "expected": "21", "prompt": "读取 tasks/workspace/h2-004/config.json，计算 max_retry 与 limit 的乘积。只回答数字。", "max_steps": 12}
+{"id": "h2-005", "bucket": "one_lookup", "grader": "exact", "expected": "11", "prompt": "读取 tasks/workspace/h2-005/notes.txt，统计“苹果”二字出现了多少次。只回答数字。", "max_steps": 12}
+{"id": "h2-006", "bucket": "one_lookup", "grader": "exact", "expected": "5", "prompt": "读取 tasks/workspace/h2-006/users.json，统计 active=true 且 role=admin 的用户数量。只回答数字。", "max_steps": 12}
+{"id": "h2-007", "bucket": "one_lookup", "grader": "exact", "expected": "3", "prompt": "读取 tasks/workspace/h2-007/schedule.csv，统计 status=done 且 weekday=周五 的条目数。只回答数字。", "max_steps": 12}
+{"id": "h2-008", "bucket": "one_lookup", "grader": "exact", "expected": "178.80", "prompt": "读取 tasks/workspace/h2-008 下的 prices.txt 和 qty.txt，计算所有商品的总价（单价×数量）之和。只回答数字（保留两位小数）。", "max_steps": 12}
+{"id": "h3-001", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-001", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-001 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-002", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-002", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-002 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-003", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-003", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-003 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-004", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-004", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-004 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-005", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-005", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-005 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-006", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-006", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-006 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-007", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-007", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-007 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "h3-008", "bucket": "code_fix", "grader": "pytest", "repo": "tasks/workspace/h3-008", "expected": "all tests pass", "prompt": "修复 tasks/workspace/h3-008 中的代码 bug，使该目录下 pytest 全部通过。完成后只回答 DONE。", "max_steps": 12}
+{"id": "x1-001", "bucket": "no_tool", "prompt": "某数加 5 后乘以 3，再减去 12，结果是 30。这个数是多少？只回答数字。", "grader": "exact", "expected": "9", "max_steps": 12}
+{"id": "x1-002", "bucket": "no_tool", "prompt": "甲有 12 个苹果，给乙 3 个后两人一样多。乙原来有多少个？只回答数字。", "grader": "exact", "expected": "6", "max_steps": 12}
+{"id": "x1-003", "bucket": "no_tool", "prompt": "1 到 100 的页码中，数字 1 一共出现多少次？只回答数字。", "grader": "exact", "expected": "21", "max_steps": 12}
+{"id": "x1-004", "bucket": "no_tool", "prompt": "三个连续偶数之和是 36，其中最大的数是多少？只回答数字。", "grader": "exact", "expected": "14", "max_steps": 12}
+{"id": "x1-005", "bucket": "no_tool", "prompt": "把一根绳子剪成 5 段需要剪几次？只回答数字。", "grader": "exact", "expected": "4", "max_steps": 12}
+{"id": "x1-006", "bucket": "no_tool", "prompt": "今天是星期三，100 天后是星期几？只回答星期（如星期一）。", "grader": "exact", "expected": "星期五", "max_steps": 12}
+{"id": "x1-007", "bucket": "no_tool", "prompt": "一个三位数，各位数字之和是 18，十位数字是 5，百位数字比个位数字大 1。这个数是多少？只回答数字。", "grader": "exact", "expected": "756", "max_steps": 12}
+{"id": "x1-008", "bucket": "no_tool", "prompt": "5 台机器 5 分钟生产 5 个零件，那么 100 台机器生产 100 个零件需要多少分钟？只回答数字。", "grader": "exact", "expected": "5", "max_steps": 12}
+{"id": "x2-001", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-001/data.csv，求总金额（price×qty 之和），只回答数字，保留两位小数。", "grader": "exact", "expected": "100.30", "max_steps": 12}
+{"id": "x2-002", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-002 下的 README.txt，按其中 data_files 指定的文件读取，求 value 列的最大值。只回答数字。", "grader": "exact", "expected": "97", "max_steps": 12}
+{"id": "x2-003", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-003/records.jsonl，求 active 为 true 的记录的 score 平均值，只回答数字，保留两位小数。", "grader": "exact", "expected": "32.50", "max_steps": 12}
+{"id": "x2-004", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-004/stock.csv，按 sku 汇总 change 的总和，求绝对值最大的 sku 对应的汇总值。只回答数字。", "grader": "exact", "expected": "9", "max_steps": 12}
+{"id": "x2-005", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-005/grades.csv，求 subject=math 的成绩中位数（偶数个取中间两数平均），只回答数字，保留两位小数。", "grader": "exact", "expected": "85.00", "max_steps": 12}
+{"id": "x2-006", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-006/sales.csv，求 region=north 且 month>=2 的 amount 总和。只回答数字。", "grader": "exact", "expected": "450", "max_steps": 12}
+{"id": "x2-007", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-007/data 目录中的 part_a.txt 与 part_b.txt，求两个文件中所有整数之和。只回答数字。", "grader": "exact", "expected": "27", "max_steps": 12}
+{"id": "x2-008", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/x2-008/prices.txt，求最贵商品的价格。只回答数字，保留两位小数。", "grader": "exact", "expected": "19.80", "max_steps": 12}
+{"id": "x3-001", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-001 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-001", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-002", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-002 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-002", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-003", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-003 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-003", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-004", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-004 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-004", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-005", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-005 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-005", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-006", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-006 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-006", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-007", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-007 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-007", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "x3-008", "bucket": "code_fix", "prompt": "修复 tasks/workspace/x3-008 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/x3-008", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y1-001", "bucket": "no_tool", "prompt": "一个数加上它的 3 倍等于 48，这个数是多少？只回答数字。", "grader": "exact", "expected": "12", "max_steps": 12}
+{"id": "y1-002", "bucket": "no_tool", "prompt": "小明有 3 盒铅笔，每盒 12 支；送给同学 7 支后还剩多少支？只回答数字。", "grader": "exact", "expected": "29", "max_steps": 12}
+{"id": "y1-003", "bucket": "no_tool", "prompt": "一件商品原价 80 元，先打八折再减 5 元，最终价格是多少？只回答数字。", "grader": "exact", "expected": "59", "max_steps": 12}
+{"id": "y1-004", "bucket": "no_tool", "prompt": "从 1 加到 20 的和是多少？只回答数字。", "grader": "exact", "expected": "210", "max_steps": 12}
+{"id": "y1-005", "bucket": "no_tool", "prompt": "一个长方形长 9 厘米、宽 6 厘米，周长是多少厘米？只回答数字。", "grader": "exact", "expected": "30", "max_steps": 12}
+{"id": "y1-006", "bucket": "no_tool", "prompt": "某数的 5 倍减去 17 等于 38，这个数是多少？只回答数字。", "grader": "exact", "expected": "11", "max_steps": 12}
+{"id": "y1-007", "bucket": "no_tool", "prompt": "甲每分钟走 60 米，乙每分钟走 75 米，两人从同一地点同向出发，10 分钟后相距多少米？只回答数字。", "grader": "exact", "expected": "150", "max_steps": 12}
+{"id": "y1-008", "bucket": "no_tool", "prompt": "一个数除以 4 再加 7 等于 15，这个数是多少？只回答数字。", "grader": "exact", "expected": "32", "max_steps": 12}
+{"id": "y1-009", "bucket": "no_tool", "prompt": "4 个连续整数之和是 38，其中最小的数是多少？只回答数字。", "grader": "exact", "expected": "8", "max_steps": 12}
+{"id": "y1-010", "bucket": "no_tool", "prompt": "一桶水连桶重 25 千克，倒出一半水后连桶重 14 千克，桶重多少千克？只回答数字。", "grader": "exact", "expected": "3", "max_steps": 12}
+{"id": "y1-011", "bucket": "no_tool", "prompt": "一本书共 240 页，小明第一天看了 1/4，第二天看了剩下的 1/3，还剩多少页？只回答数字。", "grader": "exact", "expected": "120", "max_steps": 12}
+{"id": "y1-012", "bucket": "no_tool", "prompt": "计算 2^3 × 3^2 - 5 × 4。只回答数字。", "grader": "exact", "expected": "52", "max_steps": 12}
+{"id": "y2-001", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-001/items.csv，计算 price×qty 的总和，只回答数字，保留两位小数。", "grader": "exact", "expected": "81.00", "max_steps": 12}
+{"id": "y2-002", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-002/data.txt，求所有数值之和，只回答数字。", "grader": "exact", "expected": "21", "max_steps": 12}
+{"id": "y2-003", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-003/records.jsonl，求 active 为 true 的记录数量，只回答数字。", "grader": "exact", "expected": "4", "max_steps": 12}
+{"id": "y2-004", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-004/scores.csv，求 class=A 的 score 最大值，只回答数字。", "grader": "exact", "expected": "95", "max_steps": 12}
+{"id": "y2-005", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-005/sales.csv，求 region=west 且 month=2 的 amount 总和，只回答数字。", "grader": "exact", "expected": "400", "max_steps": 12}
+{"id": "y2-006", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-006/prices.txt，求价格大于 10 的商品数量，只回答数字。", "grader": "exact", "expected": "3", "max_steps": 12}
+{"id": "y2-007", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-007/data 下的 a.csv 和 b.csv，分别求 value 列总和，再回答两者之和，只回答数字。", "grader": "exact", "expected": "21", "max_steps": 12}
+{"id": "y2-008", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-008/README.txt，按其中 data_files 指定的文件读取，求 value 列最小值，只回答数字。", "grader": "exact", "expected": "5", "max_steps": 12}
+{"id": "y2-009", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-009/orders.csv，求 product=book 的总数量，只回答数字。", "grader": "exact", "expected": "10", "max_steps": 12}
+{"id": "y2-010", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-010/temps.csv，求最高温度与最低温度之差，只回答数字。", "grader": "exact", "expected": "13", "max_steps": 12}
+{"id": "y2-011", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-011/stats.csv，求 group=x 的 value 平均值，只回答数字，保留两位小数。", "grader": "exact", "expected": "25.00", "max_steps": 12}
+{"id": "y2-012", "bucket": "one_lookup", "prompt": "读取 tasks/workspace/y2-012/notes.txt，求 A 与 B 数值的乘积，只回答数字。", "grader": "exact", "expected": "96", "max_steps": 12}
+{"id": "y3-001", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-001 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-001", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-002", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-002 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-002", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-003", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-003 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-003", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-004", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-004 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-004", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-005", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-005 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-005", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-006", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-006 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-006", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-007", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-007 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-007", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
+{"id": "y3-008", "bucket": "code_fix", "prompt": "修复 tasks/workspace/y3-008 中的代码 bug，使 pytest 全部通过。完成后只回答 DONE。", "repo": "tasks/workspace/y3-008", "grader": "pytest", "expected": "all tests pass", "max_steps": 12}
