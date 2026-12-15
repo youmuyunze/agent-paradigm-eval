@@ -40,6 +40,17 @@ PRIMARY_FEATURE_NAMES = tuple(
     name for name in FEATURE_NAMES if name not in OUTCOME_ADJACENT_FEATURES
 )
 
+# Event-level observable features (F1) added by the core-innovation protocol.
+EVENT_FEATURE_NAMES = (
+    "action_type_entropy",
+    "max_action_run_share",
+    "last_step_error_obs",
+    "tool_action_share",
+    "obs_chars_mean",
+    "thought_chars_mean",
+)
+CORE_FEATURE_NAMES = PRIMARY_FEATURE_NAMES + EVENT_FEATURE_NAMES
+
 _ERROR_MARKERS = (
     "error",
     "traceback",
@@ -193,6 +204,89 @@ def extract_features(
         "plan_step_count": float(plan_step_count),
     }
     return {name: feature_map[name] for name in FEATURE_NAMES}
+
+
+def extract_event_features(
+    trace: list[dict[str, Any]] | None,
+    prefix_steps: int,
+    max_steps: int = 12,
+) -> dict[str, float]:
+    """Extract pre-registered event-level observable features from a trace prefix.
+
+    The function reads only events inside the prefix; it never looks at labels,
+    final results, hidden states or future steps.
+    """
+    del max_steps  # reserved for protocol parity; not used in the formulas
+    steps = split_trace_steps(trace)
+    if not steps:
+        steps = [[]]
+    k = max(1, min(int(prefix_steps), len(steps)))
+    prefix = steps[:k]
+    events = [event for step in prefix for event in step]
+
+    actions = [str(event.get("content", "")).strip() for event in events if event.get("type") == "action"]
+    n_actions = len(actions)
+    names = []
+    for action in actions:
+        name = action.split("(", 1)[0].strip().lower() or "unknown"
+        names.append(name)
+    if names:
+        counts: dict[str, int] = {}
+        for name in names:
+            counts[name] = counts.get(name, 0) + 1
+        entropy = 0.0
+        for count in counts.values():
+            p = count / float(len(names))
+            entropy -= p * math.log2(p)
+    else:
+        entropy = 0.0
+
+    longest = 0
+    current_run = 0
+    previous = None
+    for action in actions:
+        if action == previous:
+            current_run += 1
+        else:
+            current_run = 1
+            previous = action
+        longest = max(longest, current_run)
+    max_run_share = longest / float(n_actions) if n_actions else 0.0
+
+    n_tool_actions = sum(1 for action in actions if not action.lower().startswith("finish"))
+    tool_action_share = n_tool_actions / float(n_actions) if n_actions else 0.0
+
+    last_step_obs = [
+        str(event.get("content", ""))
+        for event in prefix[-1]
+        if event.get("type") == "observation"
+    ]
+    last_step_error_obs = 1.0 if any(
+        any(marker in content.lower() for marker in _ERROR_MARKERS) for content in last_step_obs
+    ) else 0.0
+
+    observations = [str(event.get("content", "")) for event in events if event.get("type") == "observation"]
+    obs_chars_mean = (
+        sum(len(content) for content in observations) / float(len(observations)) if observations else 0.0
+    )
+    thoughts = [
+        str(event.get("content", ""))
+        for event in events
+        if event.get("type") in {"thought", "plan"}
+    ]
+    thought_chars_mean = (
+        sum(len(content) for content in thoughts) / float(len(thoughts)) if thoughts else 0.0
+    )
+
+    result = {
+        "action_type_entropy": float(entropy),
+        "max_action_run_share": float(max_run_share),
+        "last_step_error_obs": float(last_step_error_obs),
+        "tool_action_share": float(tool_action_share),
+        "obs_chars_mean": float(obs_chars_mean),
+        "thought_chars_mean": float(thought_chars_mean),
+    }
+    return {name: result[name] for name in EVENT_FEATURE_NAMES}
 
 
 def build_rows_for_payload(

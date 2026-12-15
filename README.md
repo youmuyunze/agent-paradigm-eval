@@ -251,6 +251,19 @@ python -m forecast.run_mvp --runs-dir runs --all-repeats --temperature 0.7 --dat
 python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl tasks/extra_tasks.jsonl tasks/extra2_tasks.jsonl --all-repeats --temperature 0.7 --out reports/grade_sensitivity_repeat_t07.json
 ```
 
+## 核心创新（M4）：可观测前缀预警的跨范式迁移审计
+
+协议见 `docs/CORE_INNOVATION_PROTOCOL.md`，完整报告见 `reports/CORE_INNOVATION_REPORT.md`，数字见 `reports/core_innovation_results.json`。
+
+- 数据：104 条 × 3 范式 × 2 repeats（temperature=0.7）共 624 个 payload，生成 4672 行前缀样本；主标签为**数值归一化 exact**（42.5 = 42.50）+ pytest 结果，严格 exact 存为 `label_strict` 敏感性。翻转 32 条：CoT 0/208（失败 135→135），ReAct 16/208（22→6），Plan 16/208（42→26）。
+- 特征：F0 为原 9 维纯前缀主特征；F1 追加 6 维事件级可观测特征（action 类型熵、最长连续相同 action 占比、最后一步 error observation、tool action 占比、observation/thought 平均字符数）。
+- 同范式内（F1，k1，AUROC / AUPRC lift / recall@10%FPR）：CoT rule 0.630/0.091/0.259，logistic 0.742/0.109/0.037，MLP **0.961/0.329/0.852**（F0 MLP 对照 0.727/0.111/0.178）；Plan rule 0.904/0.707/0.808，logistic 0.938/0.739/0.808，MLP **0.967/0.771/0.846**（F0 MLP 0.966/0.768/0.846）；ReAct 仅 6 个正类（归一化后），F1 MLP 0.268/0.033/0.167。ReAct k2 正类 3、k3 之后 0；Plan k2–k6 正类 5/5/5/3，F1 MLP lift 仅 0.026/0.019/0.029/0.024。
+- 跨范式 zero-shot（k1，任务留出；AUPRC lift，括号为 bootstrap 95% CI / p / Holm）：CoT→Plan F0 logistic **0.695（0.517, 0.817；p=.005；Holm=.428）**，F1 logistic **0.672（0.486, 0.805；p=.005；Holm=.428）**；ReAct→Plan F0 logistic **0.632（0.454, 0.781；p=.005；Holm=.428）**，但 F1 logistic −0.007；其余方向接近 0 或负值（CoT→ReAct 0.049/0.051，ReAct→CoT −0.082/−0.116，Plan→CoT −0.140/−0.128，Plan→ReAct 0.198/0.173 但目标正类仅 6）。86 个跨迁移细胞经 Holm 校正后最小 p=.428，无一显著。
+- 目标侧 Platt 校准：F1 CoT→Plan logistic lift 0.672→0.452、recall 0.769→0.615；F0 ReAct→Plan 0.632→0.724，但 F1 仅 0.016；其余方向无一致改善，**校准没有统一救回迁移**。
+- 按预注册阈值的判定：满足点估计条件（n_pos≥10、lift≥0.05、recall≥0.20、CI 下界>0）的方向为 CoT→Plan（F0/F1 logistic）与 ReAct→Plan（F0 logistic），共 2/6；均未通过 Holm 校正且 ReAct→Plan 在 F1 消失 → **整体判定：证据不足、偏向不支持稳定跨范式迁移**（不能宣称可行，也不能宣称绝对不可能）。
+- 决策价值诊断（F1 k1，OOF 10%FPR 阈值，探索性）：同范式 CoT MLP recall 0.852 / precision 0.950、Plan MLP 0.846 / 0.667、ReAct logistic 0.167；跨范式 CoT→Plan logistic recall 0.769 / precision 0.909；真实失败样本平均提前步数 0–1，**早期提前量有限**。阈值在 OOF 上诊断性选择，不是部署策略。
+- 复现：`python -m forecast.run_core_innovation --runs-dir runs --temperature 0.7 --dataset-out runs/core_innovation_features.jsonl --out reports/core_innovation_results.json`；当前 `python -m pytest -q` 为 35 passed。
+
 ## MVP 核心结果（历史 72 条版，2026-12-15；已被上方 104 条版替代）
 
 运行时间：2026-12-15（第二版协议）。预注册计划与限制见 `docs/PHASE2_PLAN.md`；结果是探索性的，不宣称原创或正结果。

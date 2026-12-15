@@ -153,9 +153,11 @@ def compute_metrics(y_true: Any, y_score: Any) -> dict[str, Any]:
         "n": n,
         "n_positive": n_positive,
         "n_negative": n_negative,
+        "prevalence": (n_positive / n) if n else 0.0,
         "status": "ok",
         "auroc": None,
         "auprc": None,
+        "auprc_lift": None,
         "recall_at_10fpr": None,
         "brier": None,
     }
@@ -164,6 +166,7 @@ def compute_metrics(y_true: Any, y_score: Any) -> dict[str, Any]:
         return result
     result["auroc"] = float(roc_auc_score(y_true, y_score))
     result["auprc"] = float(average_precision_score(y_true, y_score))
+    result["auprc_lift"] = float(result["auprc"] - result["prevalence"])
     result["recall_at_10fpr"] = _recall_at_fpr(y_true, y_score, 0.10)
     if float(np.min(y_score)) >= 0.0 and float(np.max(y_score)) <= 1.0:
         result["brier"] = float(brier_score_loss(y_true, y_score))
@@ -198,6 +201,7 @@ def grouped_cv(
     seed: int = 0,
     epochs: int = 150,
     feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
+    return_predictions: bool = False,
 ) -> dict[str, Any]:
     if not rows:
         return {"status": "no_rows", "model": model_name, "metrics": compute_metrics([], [])}
@@ -230,7 +234,7 @@ def grouped_cv(
     status = "ok" if metrics["status"] == "ok" else "insufficient_target_classes"
     if fold_warnings:
         status = "partial_fold_classes"
-    return {
+    out = {
         "status": status,
         "model": model_name,
         "n_folds": k,
@@ -239,6 +243,11 @@ def grouped_cv(
         "excluded_features": list(OUTCOME_ADJACENT_FEATURES),
         "metrics": metrics,
     }
+    if return_predictions:
+        out["predictions"] = oof.tolist()
+        out["y_true"] = y.tolist()
+        out["task_ids"] = groups.tolist()
+    return out
 
 
 def single_feature_auroc(rows: list[dict[str, Any]]) -> dict[str, float | None] | None:
@@ -311,6 +320,7 @@ def evaluate_transfer(
     n_splits: int = 5,
     feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
     bucket: str | None = None,
+    return_predictions: bool = False,
 ) -> dict[str, Any]:
     """Task-held-out cross-paradigm transfer evaluation.
 
@@ -435,7 +445,7 @@ def evaluate_transfer(
     status = "ok" if metrics["status"] == "ok" else "insufficient_target_classes"
     if fold_warnings:
         status = "partial_fold_classes"
-    return {
+    out = {
         **base_fields,
         "status": status,
         "n_splits": k,
@@ -444,3 +454,150 @@ def evaluate_transfer(
         "fold_warnings": fold_warnings,
         "metrics": metrics,
     }
+    if return_predictions:
+        out["predictions"] = oof.tolist()
+        out["y_true"] = yt.tolist()
+        out["target_task_ids"] = target_groups
+    return out
+
+
+def evaluate_transfer_calibrated(
+    rows: list[dict[str, Any]],
+    source_paradigm: str,
+    target_paradigm: str,
+    checkpoint: str,
+    model_name: str = "logistic",
+    seed: int = 0,
+    epochs: int = 150,
+    n_splits: int = 5,
+    feature_names: tuple[str, ...] = PRIMARY_FEATURE_NAMES,
+    bucket: str | None = None,
+    return_predictions: bool = False,
+) -> dict[str, Any]:
+    """Task-held-out cross-paradigm transfer with target-side Platt calibration.
+
+    For each target fold, source model is trained on source tasks outside the
+    held-out target task ids, then calibrated on target rows whose task_ids are
+    also outside the test fold; the calibrated model predicts the held-out
+    target task groups. Test tasks never enter training or calibration.
+    """
+    source = [
+        row
+        for row in rows
+        if row["paradigm"] == source_paradigm
+        and row["checkpoint"] == checkpoint
+        and (bucket is None or row.get("bucket") == bucket)
+    ]
+    target = [
+        row
+        for row in rows
+        if row["paradigm"] == target_paradigm
+        and row["checkpoint"] == checkpoint
+        and (bucket is None or row.get("bucket") == bucket)
+    ]
+    base_fields: dict[str, Any] = {
+        "source": source_paradigm,
+        "target": target_paradigm,
+        "checkpoint": checkpoint,
+        "bucket": bucket,
+        "model": model_name,
+        "task_held_out": True,
+        "calibration": "platt_target_training_tasks",
+        "n_source": len(source),
+        "n_target": len(target),
+        "feature_names": list(feature_names),
+        "excluded_features": list(OUTCOME_ADJACENT_FEATURES),
+    }
+    if not source or not target:
+        return {
+            **base_fields,
+            "status": "no_rows",
+            "n_positive_source": int(sum(int(r["label"]) for r in source)),
+            "n_positive_target": int(sum(int(r["label"]) for r in target)),
+            "n_classes_source": 0,
+            "metrics": compute_metrics([], []),
+        }
+    if model_name not in {"logistic", "mlp"}:
+        raise ValueError("calibrated transfer supports logistic/mlp only")
+    Xs, ys = _rows_xy(source, feature_names)
+    Xt, yt = _rows_xy(target, feature_names)
+    source_classes = int(len(np.unique(ys)))
+    target_groups = [str(row["task_id"]) for row in target]
+    n_target_groups = len(set(target_groups))
+    base_fields.update(
+        {
+            "n_positive_source": int(ys.sum()),
+            "n_classes_source": source_classes,
+            "n_positive_target": int(yt.sum()),
+        }
+    )
+    if source_classes < 2 or n_target_groups < 2:
+        return {
+            **base_fields,
+            "status": "insufficient_source_classes_or_target_groups",
+            "n_splits": 0,
+            "fold_source_sizes": [],
+            "fold_target_sizes": [],
+            "fold_warnings": [],
+            "calibration_target_counts": [],
+            "metrics": compute_metrics(yt, np.full(len(target), 0.5, dtype=float)),
+        }
+    k = max(2, min(int(n_splits), n_target_groups))
+    splitter = GroupKFold(n_splits=k, shuffle=True, random_state=seed)
+    dummy_X = np.zeros(len(target), dtype=float)
+    groups = np.array(target_groups)
+    oof = np.full(len(target), float(ys.mean()), dtype=float)
+    fold_warnings: list[str] = []
+    fold_source_sizes: list[int] = []
+    fold_target_sizes: list[int] = []
+    calibration_counts: list[int] = []
+    for fold_index, (_, test_idx) in enumerate(splitter.split(dummy_X, yt, groups)):
+        test_task_ids = {str(target[i]["task_id"]) for i in test_idx}
+        train_source = [row for row in source if str(row["task_id"]) not in test_task_ids]
+        train_target = [row for row in target if str(row["task_id"]) not in test_task_ids]
+        fold_source_sizes.append(len(train_source))
+        fold_target_sizes.append(len(test_idx))
+        calibration_counts.append(len(train_target))
+        if not train_source or not train_target:
+            fold_warnings.append(f"fold {fold_index}: empty source/target training rows after task holdout")
+            continue
+        Xtr_s, ytr_s = _rows_xy(train_source, feature_names)
+        Xtr_t, ytr_t = _rows_xy(train_target, feature_names)
+        if len(np.unique(ytr_s)) < 2:
+            fold_warnings.append(f"fold {fold_index}: source training has a single class")
+            continue
+        model = _make_model(model_name, seed=seed, epochs=epochs)
+        model.fit(Xtr_s, ytr_s)
+        cal_scores = _positive_proba(model, Xtr_t)
+        if len(np.unique(ytr_t)) < 2:
+            fold_warnings.append(f"fold {fold_index}: target calibration set has a single class; using uncalibrated scores")
+            oof[test_idx] = _positive_proba(model, Xt[test_idx])
+            continue
+        calibrator = LogisticRegression(max_iter=1000, random_state=seed)
+        calibrator.fit(cal_scores.reshape(-1, 1), ytr_t)
+        test_scores = _positive_proba(model, Xt[test_idx])
+        oof[test_idx] = np.clip(
+            calibrator.predict_proba(test_scores.reshape(-1, 1))[:, 1],
+            1e-6,
+            1.0 - 1e-6,
+        )
+    metrics = compute_metrics(yt, oof)
+    status = "ok" if metrics["status"] == "ok" else "insufficient_target_classes"
+    if fold_warnings:
+        status = "partial_fold_classes"
+    out = {
+        **base_fields,
+        "status": status,
+        "n_splits": k,
+        "fold_source_sizes": fold_source_sizes,
+        "fold_target_sizes": fold_target_sizes,
+        "fold_warnings": fold_warnings,
+        "calibration_target_counts": calibration_counts,
+        "calibration_target_rows_total": int(sum(calibration_counts)),
+        "metrics": metrics,
+    }
+    if return_predictions:
+        out["predictions"] = oof.tolist()
+        out["y_true"] = yt.tolist()
+        out["target_task_ids"] = target_groups
+    return out
