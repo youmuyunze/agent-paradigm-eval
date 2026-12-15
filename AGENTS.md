@@ -13,23 +13,26 @@ Agent 推理范式实测：固定模型、固定任务集、固定工具，量�
 - Python 3.13.9（全局 `python`，暂无 venv）
 - Phase 1（三范式裸实现）：标准库 + `openai 3.69.1` + `pytest 9.2.0`
 - Phase 2（轨迹特征失败预警）：`numpy 2.3.5`、`pandas 3.1.2`、`scikit-learn 1.10.0`、`torch 2.15.0`
-- Phase 3（框架对照，后置，当前未安装）：LangChain / LangGraph / AutoGen
+- Phase 3（框架对照，已安装一版）：LangChain 1.7.0、LangGraph 1.3.3、AutoGen 0.7.5
 - 模型：`deepseek-chat`，`temperature=0`，`base_url=https://api.deepseek.com`
 - 密钥放项目根目录 `.env`（`DEEPSEEK_API_KEY`），模板见 `config.example.env`；`.env` 已在 `.gitignore`，**永不提交、永不打印**
-- 依赖文件：`requirements.txt`（Phase 1）、`requirements-ml.txt`（Phase 2）
+- 依赖文件：`requirements.txt`（Phase 1）、`requirements-ml.txt`（Phase 2）、`requirements-framework.txt`（Phase 3）
 
 ## 目录
 
 - `lab/`：`llm.py`（模型调用封装）、`tools.py`（共享工具）、三个裸实现 `cot_bare.py` / `react_bare.py` / `plan_bare.py`
-- `forecast/`：Phase 2 可观测前缀特征与评估（`features.py`、`dataset.py`、`evaluate.py`、`run_phase2.py`）
-- `tasks/` 任务集（`tasks.jsonl`）与判分规则
-- `eval/` 判分 `grade.py` 与 runner `run.py`
-- `reports/` Phase 2 结果（`phase2_results.json`，入库）
+- `forecast/`：Phase 2 可观测前缀特征、评估、`train.py` 与 `predict.py`
+- `frameworks/`：Phase 3 LangChain / LangGraph / AutoGen 适配器（`langchain_react.py` / `langchain_plan.py` / `autogen_react.py`）
+- `tasks/`：`tasks.jsonl`（基础 20 条）、`hard_tasks.jsonl`（hard 28 条）、`all_tasks.jsonl`（48 条）与判分规则
+- `scripts/build_hard_tasks.py`：生成 hard 任务与夹具
+- `eval/` 判分 `grade.py` 与 runner `run.py`（含框架 paradigm 名）
+- `reports/` Phase 2 结果与 MLP artifacts（`phase2_results.json`、`phase2_mlp_*.pt`，入库）
 - `tests/` 单元测试
 - `runs/` 运行输出（不入库）
 - `notes/failures.md` 失败记录
 - `docs/NEXT_WORK_PROMPT.md` MVP 阶段工作提示词（历史）
 - `docs/PHASE2_PLAN.md` Phase 2 预注册计划、特征与评估口径
+- `docs/PHASE3_PLAN.md` Phase 3 框架对照计划与限制
 
 ## 硬规则
 
@@ -45,19 +48,23 @@ Agent 推理范式实测：固定模型、固定任务集、固定工具，量�
 ```powershell
 python -m pip install -r requirements.txt
 python -m pip install -r requirements-ml.txt
+python -m pip install -r requirements-framework.txt
 python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
+python -m eval.run --tasks tasks/all_tasks.jsonl --paradigms cot,react,plan
+python -m eval.run --tasks tasks/tasks.jsonl --paradigms langchain_react,langchain_plan,autogen_react --repeat 1
 python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+python -m forecast.train --runs-dir runs --out-dir reports
 ```
 
-（`eval.run` 是约定的命令行入口，Phase 1 实现后必须保持这条可用；`forecast.run_phase2` 是 Phase 2 入口。）
+（`eval.run` 是约定的命令行入口，Phase 1 实现后必须保持这条可用；`forecast.run_phase2` 是 Phase 2 入口；`forecast.train/predict` 是 Phase 2 模型 artifact 入口。）
 
 ## 阶段与当前状态
 
-- Phase 1（已完成）：三范式裸实现、共享工具、独立判分、runner、19 个单元测试与 20 条任务完整基线；README 有结果表。
-- Phase 2（已完成一版探索性检验）：12 维可观测前缀特征、5 个检查点、majority/rule/logistic/PyTorch MLP 同范式 5 折 group CV，以及 CoT→ReAct/Plan 的探索性迁移；结果与限制见 README 与 `reports/phase2_results.json`。ReAct/Plan 各仅 1 个失败、目标正类过少，不能判定跨范式迁移。
-- Phase 3（可选、后置）：LangChain / LangGraph / AutoGen 框架对照。
-- 当前进度：Phase 1 + M2 已完成（20 条任务 × 3 范式 × 1 次）；Phase 2 探索性一版已跑通并记录（探索性质，不宣称原创/正结果）；下一步可扩大样本/重复次数或做可选 Phase 3。
+- Phase 1（已完成）：三范式裸实现、共享工具、独立判分、runner、22 个单元测试；基础 20 条和扩展 48 条（20 + hard 28）任务基线完成；README 有结果表。
+- Phase 2（已完成一版探索性检验）：48 条任务 × 3 范式 = 144 payload、720 行前缀样本；12 维可观测特征、5 个检查点、majority/rule/logistic/PyTorch MLP 同范式 5 折 group CV，以及 CoT→ReAct/Plan 的探索性迁移；结果与限制见 README 与 `reports/phase2_results.json`。CoT 31/48 失败、ReAct 5/48、Plan 10/48；正类仍少，迁移结论不能确定。
+- Phase 3（已完成一版探索性框架对照，基础 20 条）：LangChain ReAct 1.000、LangChain Plan 0.950、AutoGen ReAct 1.000；与裸实现不是严格等提示词对照，详见 README。
+- 当前进度：Phase 1 + M2 + Phase 2 探索版 + Phase 3 基础对照已完成；下一步可扩大样本/重复次数（Phase 2），或把框架对照扩到 hard/48 条任务。
 
 ## 工作流
 

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from eval.grade import grade
+from frameworks import autogen_react, langchain_plan, langchain_react
 from lab import cot_bare, plan_bare, react_bare
 from lab.llm import LLM, load_env
 from lab.tools import make_tools
@@ -21,6 +22,9 @@ PARADIGMS = {
     "cot": cot_bare.run,
     "react": react_bare.run,
     "plan": plan_bare.run,
+    "langchain_react": langchain_react.run,
+    "langchain_plan": langchain_plan.run,
+    "autogen_react": autogen_react.run,
 }
 
 

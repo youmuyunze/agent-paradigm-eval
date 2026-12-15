@@ -28,9 +28,26 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
-    payloads = load_payloads(args.runs_dir)
+    payloads_all = load_payloads(args.runs_dir)
+    payloads = [p for p in payloads_all if p.get("paradigm") in PARADIGMS]
     rows = build_dataset(payloads)
     n_rows = write_dataset(rows, args.dataset_out)
+
+    task_ids = sorted({str(p.get("task_id")) for p in payloads})
+    paradigm_counts = {}
+    for name in PARADIGMS:
+        subset = [p for p in payloads if p.get("paradigm") == name]
+        n_fail = sum(1 for p in subset if not (p.get("result") or {}).get("success"))
+        paradigm_counts[name] = {"n": len(subset), "n_failure": n_fail}
+    fail_notes = "; ".join(
+        f"{name} failures={info['n_failure']}/{info['n']}" for name, info in paradigm_counts.items()
+    )
+    limitations = [
+        f"Small sample: {len(task_ids)} tasks x 3 paradigms x 1 run; high variance.",
+        "Checkpoints use final trajectory length (retrospective offline protocol).",
+        f"Failure counts: {fail_notes}; if a paradigm has very few failures, its AUROC/AUPRC is unstable or trivial.",
+        "DeepSeek-chat only; fixed Chinese task set; not generalizable to other models or frameworks.",
+    ]
 
     results: dict = {
         "meta": {
@@ -38,23 +55,20 @@ def main() -> None:
             "runs_dir": str(args.runs_dir),
             "n_payloads": len(payloads),
             "n_rows": n_rows,
+            "n_tasks": len(task_ids),
+            "paradigm_counts": paradigm_counts,
             "checkpoints": list(CHECKPOINTS),
             "feature_names": FEATURE_NAMES,
             "label": "1 = final failure (not result.success), 0 = success",
             "protocol": (
                 "See docs/PHASE2_PLAN.md. Offline progress checkpoints; "
                 "grouped 5-fold CV by task_id; only observable trace-prefix features; "
-                "exploratory, 20 tasks x 3 paradigms x 1 run, no originality claim."
+                f"exploratory, {len(task_ids)} tasks x 3 paradigms x 1 run, no originality claim."
             ),
             "n_splits": args.n_splits,
             "seed": args.seed,
             "epochs": args.epochs,
-            "limitations": [
-                "Small sample: 20 tasks x 3 paradigms x 1 run; high variance.",
-                "Checkpoints use final trajectory length (retrospective offline protocol).",
-                "ReAct and Plan have only 1 failure each; cross-paradigm transfer nearly unidentifiable.",
-                "DeepSeek-chat only; fixed Chinese task set; not generalizable to other models or frameworks.",
-            ],
+            "limitations": limitations,
         },
         "within_paradigm": {},
         "cross_paradigm": {},

@@ -5,7 +5,7 @@
 ## 数据来源与去重
 
 - 来源：`runs/*.json`（Phase 1 的 run payload：`task_id`、`paradigm`、`timestamp`、`repeat`、`config`、`result`）。
-- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前数据为 20 条任务 × 3 范式 = 60 个 payload。
+- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前执行数据为基础 20 + hard 28 = 48 条任务 × 3 范式 = 144 个 payload（每检查点 144 行，5 个检查点共 720 行）。
 - 标签：`label = 0 if result.success else 1`（即最终是否失败）；仅用于评估，绝不进入特征。
 - 范式：`cot`、`react`、`plan`。
 
@@ -57,19 +57,19 @@
 ### 跨范式迁移（cross-paradigm）
 
 - 以 `cot` 为源范式训练 `majority` / `logistic` / `mlp`（源数据为对应 checkpoint 的 CoT 行），直接预测 `react` 与 `plan` 对应 checkpoint 的行；同样训练多为 1 个数据点，样本极小，结果只作描述性/探索性，不作因果或显著性结论。
-- 不把跨范式结果表述为“已证明可行”；如目标中正类过少（当前 ReAct、Plan 各 1 个失败），在报告中明确标注 `insufficient_classes` 或仅作描述性 AUROC。
+- 不把跨范式结果表述为“已证明可行”；如目标中正类过少（当前 48 条任务下 CoT 31 失败、ReAct 5 失败、Plan 10 失败），在报告中明确标注正类数量并仅作描述性 AUROC。
 
 ### 限制（预注册时已知）
 
-- 20 条任务、3 范式、每组合 1 次运行；样本很小，指标方差大；所有结果是探索性。
+- 48 条任务（基础 20 + hard 28）、3 范式、每组合 1 次运行；样本仍小、指标方差大；所有结果是探索性。
 - 检查点按完整轨迹长度划分，使用到了最终长度（非在线可部署）；特征本身不使用未来信息。
 - 中文任务集、固定 `deepseek-chat`、固定 `max_steps=12`，不能外推到其他模型/框架。
-- 跨范式迁移样本极小，只能作为后续扩大样本的起点。
+- 跨范式迁移目标正类仍少（ReAct 5 个失败、Plan 10 个失败），只能作为后续扩大样本的起点；不能判定迁移是否可行。
 
 ## 产出
 
-- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_phase2.py`
-- `tests/test_forecast_features.py`
+- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_phase2.py`、`forecast/train.py`、`forecast/predict.py`
+- `tests/test_forecast_features.py`、`tests/test_frameworks.py`
 - `runs/phase2_features.jsonl`（本地生成，不入库）
-- `reports/phase2_results.json`（入库）
+- `reports/phase2_results.json`、`reports/phase2_mlp_*.pt`（入库）
 - README 的 Phase 2 结果节、AGENTS 状态更新、`notes/failures.md` 异常记录

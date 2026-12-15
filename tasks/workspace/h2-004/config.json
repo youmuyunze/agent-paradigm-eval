@@ -1,0 +1,13 @@
+{
+  "service": {
+    "retry": {
+      "max_retry": 7
+    }
+  },
+  "feature": {
+    "limit": 3
+  },
+  "network": {
+    "timeout_seconds": 14
+  }
+}
