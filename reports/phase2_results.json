@@ -1,0 +1,1895 @@
+{
+  "meta": {
+    "generated_at": "2026-12-15T04:52:41.496291+00:00",
+    "runs_dir": "runs",
+    "n_payloads": 60,
+    "n_rows": 300,
+    "checkpoints": [
+      "first",
+      "p25",
+      "p50",
+      "p75",
+      "last"
+    ],
+    "feature_names": [
+      "progress_ratio",
+      "tokens_latest",
+      "tokens_cum",
+      "token_growth_ratio",
+      "n_tool_actions",
+      "repeat_action_rate",
+      "error_obs_rate",
+      "format_hint_count",
+      "step_done_count",
+      "has_answer",
+      "plan_parse_failed",
+      "plan_step_count"
+    ],
+    "label": "1 = final failure (not result.success), 0 = success",
+    "protocol": "See docs/PHASE2_PLAN.md. Offline progress checkpoints; grouped 5-fold CV by task_id; only observable trace-prefix features; exploratory, 20 tasks x 3 paradigms x 1 run, no originality claim.",
+    "n_splits": 5,
+    "seed": 0,
+    "epochs": 150,
+    "limitations": [
+      "Small sample: 20 tasks x 3 paradigms x 1 run; high variance.",
+      "Checkpoints use final trajectory length (retrospective offline protocol).",
+      "ReAct and Plan have only 1 failure each; cross-paradigm transfer nearly unidentifiable.",
+      "DeepSeek-chat only; fixed Chinese task set; not generalizable to other models or frameworks."
+    ]
+  },
+  "within_paradigm": {
+    "cot": {
+      "first": {
+        "paradigm": "cot",
+        "checkpoint": "first",
+        "n": 20,
+        "n_positive": 13,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.19230769230769232,
+              "auprc": 0.5365384615384615,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.2640625
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6923076923076923,
+              "auprc": 0.7846153846153847,
+              "recall_at_10fpr": 0.38461538461538464,
+              "brier": 0.4625
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6263736263736264,
+              "auprc": 0.7515125397478339,
+              "recall_at_10fpr": 0.07692307692307693,
+              "brier": 0.23280155215800047
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6813186813186813,
+              "auprc": 0.8253186481693269,
+              "recall_at_10fpr": 0.3076923076923077,
+              "brier": 0.27977197991072045
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.19780219780219782,
+          "tokens_cum": 0.19780219780219782,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.5,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.5,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.3076923076923077,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "p25": {
+        "paradigm": "cot",
+        "checkpoint": "p25",
+        "n": 20,
+        "n_positive": 13,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.19230769230769232,
+              "auprc": 0.5365384615384615,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.2640625
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6923076923076923,
+              "auprc": 0.7846153846153847,
+              "recall_at_10fpr": 0.38461538461538464,
+              "brier": 0.4625
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6263736263736264,
+              "auprc": 0.7515125397478339,
+              "recall_at_10fpr": 0.07692307692307693,
+              "brier": 0.23280155215800047
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6813186813186813,
+              "auprc": 0.8253186481693269,
+              "recall_at_10fpr": 0.3076923076923077,
+              "brier": 0.27977197991072045
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.19780219780219782,
+          "tokens_cum": 0.19780219780219782,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.5,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.5,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.3076923076923077,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "p50": {
+        "paradigm": "cot",
+        "checkpoint": "p50",
+        "n": 20,
+        "n_positive": 13,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.19230769230769232,
+              "auprc": 0.5365384615384615,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.2640625
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6923076923076923,
+              "auprc": 0.7846153846153847,
+              "recall_at_10fpr": 0.38461538461538464,
+              "brier": 0.4625
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6263736263736264,
+              "auprc": 0.7515125397478339,
+              "recall_at_10fpr": 0.07692307692307693,
+              "brier": 0.23280155215800047
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6813186813186813,
+              "auprc": 0.8253186481693269,
+              "recall_at_10fpr": 0.3076923076923077,
+              "brier": 0.27977197991072045
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.19780219780219782,
+          "tokens_cum": 0.19780219780219782,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.5,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.5,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.3076923076923077,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "p75": {
+        "paradigm": "cot",
+        "checkpoint": "p75",
+        "n": 20,
+        "n_positive": 13,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.19230769230769232,
+              "auprc": 0.5365384615384615,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.2640625
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6923076923076923,
+              "auprc": 0.7846153846153847,
+              "recall_at_10fpr": 0.38461538461538464,
+              "brier": 0.4625
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6263736263736264,
+              "auprc": 0.7515125397478339,
+              "recall_at_10fpr": 0.07692307692307693,
+              "brier": 0.23280155215800047
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6813186813186813,
+              "auprc": 0.8253186481693269,
+              "recall_at_10fpr": 0.3076923076923077,
+              "brier": 0.27977197991072045
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.19780219780219782,
+          "tokens_cum": 0.19780219780219782,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.5,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.5,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.3076923076923077,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "last": {
+        "paradigm": "cot",
+        "checkpoint": "last",
+        "n": 20,
+        "n_positive": 13,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.19230769230769232,
+              "auprc": 0.5365384615384615,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.2640625
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6923076923076923,
+              "auprc": 0.7846153846153847,
+              "recall_at_10fpr": 0.38461538461538464,
+              "brier": 0.4625
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6263736263736264,
+              "auprc": 0.7515125397478339,
+              "recall_at_10fpr": 0.07692307692307693,
+              "brier": 0.23280155215800047
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 13,
+              "n_negative": 7,
+              "status": "ok",
+              "auroc": 0.6813186813186813,
+              "auprc": 0.8253186481693269,
+              "recall_at_10fpr": 0.3076923076923077,
+              "brier": 0.27977197991072045
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.19780219780219782,
+          "tokens_cum": 0.19780219780219782,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.5,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.5,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.3076923076923077,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      }
+    },
+    "react": {
+      "first": {
+        "paradigm": "react",
+        "checkpoint": "first",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.15789473684210525,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.09046128552843831
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.1000025290404242
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.9473684210526315,
+          "tokens_cum": 0.9473684210526315,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.4736842105263158,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.8421052631578947,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "p25": {
+        "paradigm": "react",
+        "checkpoint": "p25",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.15789473684210525,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.08737364695003957
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.10096055237103144
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.34210526315789475,
+          "tokens_latest": 0.9473684210526315,
+          "tokens_cum": 0.9473684210526315,
+          "token_growth_ratio": 0.34210526315789475,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.4736842105263158,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.8421052631578947,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "p50": {
+        "paradigm": "react",
+        "checkpoint": "p50",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.15789473684210525,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.0646153599235789
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.07067247609240261
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.34210526315789475,
+          "tokens_latest": 0.8947368421052632,
+          "tokens_cum": 0.736842105263158,
+          "token_growth_ratio": 0.34210526315789475,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.3157894736842105,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.8421052631578947,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "p75": {
+        "paradigm": "react",
+        "checkpoint": "p75",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.3157894736842105,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.07429139099023581
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.0998402742590694
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.15789473684210525,
+          "tokens_latest": 0.9473684210526315,
+          "tokens_cum": 0.6315789473684211,
+          "token_growth_ratio": 0.8421052631578948,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.3157894736842105,
+          "format_hint_count": 0.4473684210526316,
+          "step_done_count": 0.5,
+          "has_answer": 0.6578947368421053,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      },
+      "last": {
+        "paradigm": "react",
+        "checkpoint": "last",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.3157894736842105,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.0745879049126392
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.09973003613977979
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.15789473684210525,
+          "tokens_latest": 0.9473684210526316,
+          "tokens_cum": 0.6315789473684211,
+          "token_growth_ratio": 0.8421052631578947,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.3157894736842105,
+          "format_hint_count": 0.4473684210526316,
+          "step_done_count": 0.5,
+          "has_answer": 0.5,
+          "plan_parse_failed": 0.5,
+          "plan_step_count": 0.5
+        }
+      }
+    },
+    "plan": {
+      "first": {
+        "paradigm": "plan",
+        "checkpoint": "first",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 1.0,
+              "auprc": 1.0,
+              "recall_at_10fpr": 1.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.050074679573572554
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.05000006819221
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.5,
+          "tokens_latest": 0.0,
+          "tokens_cum": 0.0,
+          "token_growth_ratio": 0.5,
+          "n_tool_actions": 0.5,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 1.0,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.5,
+          "has_answer": 0.5,
+          "plan_parse_failed": 1.0,
+          "plan_step_count": 0.0
+        }
+      },
+      "p25": {
+        "paradigm": "plan",
+        "checkpoint": "p25",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 1.0,
+              "auprc": 1.0,
+              "recall_at_10fpr": 1.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.050457515617819526
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.07763181444908125
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.10526315789473684,
+          "tokens_latest": 0.0,
+          "tokens_cum": 0.0,
+          "token_growth_ratio": 0.8947368421052632,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 0.9736842105263158,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.4473684210526316,
+          "has_answer": 0.5,
+          "plan_parse_failed": 1.0,
+          "plan_step_count": 0.0
+        }
+      },
+      "p50": {
+        "paradigm": "plan",
+        "checkpoint": "p50",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 1.0,
+              "auprc": 1.0,
+              "recall_at_10fpr": 1.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.050057867125258025
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.05000792076912743
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.0,
+          "tokens_latest": 0.0,
+          "tokens_cum": 0.0,
+          "token_growth_ratio": 1.0,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 1.0,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.0,
+          "has_answer": 0.5,
+          "plan_parse_failed": 1.0,
+          "plan_step_count": 0.0
+        }
+      },
+      "p75": {
+        "paradigm": "plan",
+        "checkpoint": "p75",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 1.0,
+              "auprc": 1.0,
+              "recall_at_10fpr": 1.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.05050322061373027
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.050000038006539106
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.0,
+          "tokens_latest": 0.0,
+          "tokens_cum": 0.0,
+          "token_growth_ratio": 0.9473684210526316,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.5,
+          "error_obs_rate": 1.0,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.0,
+          "has_answer": 0.4736842105263158,
+          "plan_parse_failed": 1.0,
+          "plan_step_count": 0.0
+        }
+      },
+      "last": {
+        "paradigm": "plan",
+        "checkpoint": "last",
+        "n": 20,
+        "n_positive": 1,
+        "models": {
+          "majority": {
+            "status": "ok",
+            "model": "majority",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.053125
+            }
+          },
+          "rule": {
+            "status": "ok",
+            "model": "rule",
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 1.0,
+              "auprc": 1.0,
+              "recall_at_10fpr": 1.0,
+              "brier": null
+            }
+          },
+          "logistic": {
+            "status": "ok",
+            "model": "logistic",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.05003719873020548
+            }
+          },
+          "mlp": {
+            "status": "ok",
+            "model": "mlp",
+            "n_folds": 5,
+            "metrics": {
+              "n": 20,
+              "n_positive": 1,
+              "n_negative": 19,
+              "status": "ok",
+              "auroc": 0.07894736842105265,
+              "auprc": 0.05,
+              "recall_at_10fpr": 0.0,
+              "brier": 0.05000044550433734
+            }
+          }
+        },
+        "single_feature_auroc": {
+          "progress_ratio": 0.0,
+          "tokens_latest": 0.0,
+          "tokens_cum": 0.0,
+          "token_growth_ratio": 1.0,
+          "n_tool_actions": 0.15789473684210525,
+          "repeat_action_rate": 0.34210526315789475,
+          "error_obs_rate": 1.0,
+          "format_hint_count": 0.5,
+          "step_done_count": 0.0,
+          "has_answer": 0.0,
+          "plan_parse_failed": 1.0,
+          "plan_step_count": 0.0
+        }
+      }
+    }
+  },
+  "cross_paradigm": {
+    "first": {
+      "react": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "first",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "first",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.052631578947368474,
+            "auprc": 0.05263157894736842,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.7190424878146773
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "first",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.10526315789473684,
+            "auprc": 0.05555555555555555,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.806619192762805
+          }
+        }
+      },
+      "plan": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "first",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "first",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.5545711698013991
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "first",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.9369759137159459
+          }
+        }
+      }
+    },
+    "p25": {
+      "react": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p25",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p25",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.052631578947368474,
+            "auprc": 0.05263157894736842,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.7089616719083457
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p25",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.10526315789473684,
+            "auprc": 0.05555555555555555,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.806616010023615
+          }
+        }
+      },
+      "plan": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p25",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p25",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.648102748983069
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p25",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.9472758806291953
+          }
+        }
+      }
+    },
+    "p50": {
+      "react": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p50",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p50",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.052631578947368474,
+            "auprc": 0.05263157894736842,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.6711484045012409
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p50",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.1578947368421053,
+            "auprc": 0.058823529411764705,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.7643181435173364
+          }
+        }
+      },
+      "plan": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p50",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p50",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.6401094320252939
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p50",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.8203145353925191
+          }
+        }
+      }
+    },
+    "p75": {
+      "react": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p75",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p75",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.052631578947368474,
+            "auprc": 0.05263157894736842,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.5596297813164333
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "p75",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.4736842105263158,
+            "auprc": 0.09090909090909091,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.5582130479230285
+          }
+        }
+      },
+      "plan": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p75",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p75",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.5393439254106336
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "p75",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.5267781440295735
+          }
+        }
+      }
+    },
+    "last": {
+      "react": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "last",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "last",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.368421052631579,
+            "auprc": 0.07692307692307693,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.44039292279159464
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "react",
+          "checkpoint": "last",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.7894736842105263,
+            "auprc": 0.2,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.28011259610102607
+          }
+        }
+      },
+      "plan": {
+        "majority": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "last",
+          "model": "majority",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 0.5,
+            "auprc": 0.05,
+            "recall_at_10fpr": 0.0,
+            "brier": 0.4075000000000001
+          }
+        },
+        "logistic": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "last",
+          "model": "logistic",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.22636626576103405
+          }
+        },
+        "mlp": {
+          "status": "ok",
+          "source": "cot",
+          "target": "plan",
+          "checkpoint": "last",
+          "model": "mlp",
+          "n_source": 20,
+          "n_target": 20,
+          "n_positive_target": 1,
+          "metrics": {
+            "n": 20,
+            "n_positive": 1,
+            "n_negative": 19,
+            "status": "ok",
+            "auroc": 1.0,
+            "auprc": 1.0,
+            "recall_at_10fpr": 1.0,
+            "brier": 0.010628212647336505
+          }
+        }
+      }
+    }
+  }
+}

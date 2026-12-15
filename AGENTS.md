@@ -21,12 +21,15 @@ Agent 推理范式实测：固定模型、固定任务集、固定工具，量�
 ## 目录
 
 - `lab/`：`llm.py`（模型调用封装）、`tools.py`（共享工具）、三个裸实现 `cot_bare.py` / `react_bare.py` / `plan_bare.py`
+- `forecast/`：Phase 2 可观测前缀特征与评估（`features.py`、`dataset.py`、`evaluate.py`、`run_phase2.py`）
 - `tasks/` 任务集（`tasks.jsonl`）与判分规则
 - `eval/` 判分 `grade.py` 与 runner `run.py`
+- `reports/` Phase 2 结果（`phase2_results.json`，入库）
 - `tests/` 单元测试
 - `runs/` 运行输出（不入库）
 - `notes/failures.md` 失败记录
-- `docs/NEXT_WORK_PROMPT.md` 下一阶段工作提示词（可直接粘贴给 AI 编码代理）
+- `docs/NEXT_WORK_PROMPT.md` MVP 阶段工作提示词（历史）
+- `docs/PHASE2_PLAN.md` Phase 2 预注册计划、特征与评估口径
 
 ## 硬规则
 
@@ -41,18 +44,20 @@ Agent 推理范式实测：固定模型、固定任务集、固定工具，量�
 
 ```powershell
 python -m pip install -r requirements.txt
+python -m pip install -r requirements-ml.txt
 python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
+python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
 ```
 
-（`eval.run` 是约定的命令行入口，Phase 1 实现后必须保持这三条可用。）
+（`eval.run` 是约定的命令行入口，Phase 1 实现后必须保持这条可用；`forecast.run_phase2` 是 Phase 2 入口。）
 
 ## 阶段与当前状态
 
-- Phase 1（已完成）：三范式裸实现、共享工具、独立判分、runner、13 个单元测试与 20 条任务完整基线；README 有结果表。
-- Phase 2（下一步）：可观测轨迹特征的早期失败预警（同范式内）+ 跨范式迁移探索性检验；不宣称原创或必然正结果。
-- Phase 3（可选）：LangChain / LangGraph / AutoGen 框架对照。
-- 当前进度：Phase 1 与 M2 已跑通：20 条任务（no_tool 7 / one_lookup 7 / code_fix 6）× 3 范式 × 1 次真实运行，结果在 README 结果节；下一步 Phase 2。
+- Phase 1（已完成）：三范式裸实现、共享工具、独立判分、runner、19 个单元测试与 20 条任务完整基线；README 有结果表。
+- Phase 2（已完成一版探索性检验）：12 维可观测前缀特征、5 个检查点、majority/rule/logistic/PyTorch MLP 同范式 5 折 group CV，以及 CoT→ReAct/Plan 的探索性迁移；结果与限制见 README 与 `reports/phase2_results.json`。ReAct/Plan 各仅 1 个失败、目标正类过少，不能判定跨范式迁移。
+- Phase 3（可选、后置）：LangChain / LangGraph / AutoGen 框架对照。
+- 当前进度：Phase 1 + M2 已完成（20 条任务 × 3 范式 × 1 次）；Phase 2 探索性一版已跑通并记录（探索性质，不宣称原创/正结果）；下一步可扩大样本/重复次数或做可选 Phase 3。
 
 ## 工作流
 

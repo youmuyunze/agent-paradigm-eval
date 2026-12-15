@@ -63,11 +63,41 @@
 - Plan-and-Execute 19/20，唯一失败是 `b1-005` 的 `plan_parse_error`（planner 直接输出 `27` 而非 JSON 计划）；平均 token 3710.2，约为 ReAct 的 4 倍。
 - 6 条 `code_fix` 上 Plan 全部成功但平均用满 12 步（`avg_steps=12.00`、平均 8438.8 token），而 ReAct 平均 6.33 步、2299.3 token；本设置下 H2“Plan 更省 token”未得到支持。
 
+## Phase 2 结果（M3：可观测轨迹特征的早期失败预警，探索性）
+
+运行时间：2026-12-15。**预注册计划与限制见 `docs/PHASE2_PLAN.md`**；结果是探索性的，不宣称原创或正结果。
+
+- 数据：Phase 1 的 60 个 run（20 条任务 × 3 范式，取每个 `(task_id, paradigm)` 最新 payload）；按 `first / p25 / p50 / p75 / last` 进度检查点生成 300 行前缀样本。
+- 特征：12 维可观测前缀特征（token、增长比、工具 action、重复率、错误 observation、格式提示、STEP_DONE、has_answer、plan 解析状态等）；不使用 `success`/`failure_label`、隐藏状态、最终答案内容或未来事件。
+- 评估：同范式内按 `task_id` 做 5 折 GroupKFold（shuffle=True, seed=0），OOF 预测；模型为 majority、rule、logistic、PyTorch MLP（12→16→8→1，150 epochs）。跨范式以 CoT 为源，直接预测 ReAct / Plan。完整数字见 `reports/phase2_results.json`。
+
+同范式内（AUROC / AUPRC；`first` 与 `last`，中间检查点见 JSON；CoT 只有 1 步所以各检查点相同）：
+
+| 范式 | 检查点 | 失败/总数 | majority AUROC | rule AUROC / AUPRC | logistic AUROC / AUPRC | MLP AUROC / AUPRC |
+|---|---|---:|---:|---:|---:|---:|
+| CoT | first / last | 13/20 | 0.192 | 0.692 / 0.785 | 0.626 / 0.752 | 0.681 / 0.825 |
+| ReAct | first | 1/20 | 0.079 | 0.158 / 0.050 | 0.079 / 0.050 | 0.079 / 0.050 |
+| ReAct | last | 1/20 | 0.079 | 0.316 / 0.050 | 0.079 / 0.050 | 0.079 / 0.050 |
+| Plan-and-Execute | first | 1/20 | 0.079 | 1.000 / 1.000 | 0.079 / 0.050 | 0.079 / 0.050 |
+| Plan-and-Execute | last | 1/20 | 0.079 | 1.000 / 1.000 | 0.079 / 0.050 | 0.079 / 0.050 |
+
+观察（样本极小，均不作统计结论）：
+- 只有 CoT 有足够失败样本（13/20），且只有弱到中等信号：rule AUROC 0.692 / AUPRC 0.785 / recall@10%FPR 0.385；MLP AUROC 0.681 / AUPRC 0.825 / recall@10%FPR 0.308；logistic AUROC 0.626 / AUPRC 0.752 / recall@10%FPR 0.077。单特征 AUROC 最高的是 `has_answer` 0.308、`tokens_latest`/`tokens_cum` 0.198（方向为“有答案/更多 token 更可能成功”，标签 1=失败）；其余特征为 0.5。
+- ReAct 20 条中只有 1 个失败（b1-007，一步内算错 9.6 vs 8），没有错误/格式事件，单靠这些可观测前缀特征无法稳定预警；logistic/MLP AUROC 0.079，rule 从 0.158（first）到 0.316（last）。这是当前数据的真实限制，不是模型“差一点就成功”。
+- Plan-and-Execute 20 条中也只有 1 个失败（b1-005，`plan_parse_error`）；rule 靠 `plan_parse_failed`/`error_obs_rate` 恰好把唯一失败排在最前，AUROC 1.000 只有 1 个正类，不能当作泛化证据；logistic/MLP 0.079。
+- 跨范式（CoT → ReAct / Plan）：ReAct 目标仅 1 个正类（logistic/MLP AUROC 约 0.05–0.79 间波动），Plan 目标也仅 1 个正类（logistic/MLP 在多数检查点 AUROC 1.000，但只是唯一失败被特征排除，无统计意义）。因此**当前数据不足以判断跨范式迁移可行与否**，只能报告：在 20 条 × 1 次的样本上无法识别，需要扩大任务数/重复次数或增加失败样本后再做留一范式检验。
+- 失败/限制：majority 在分组小折下的 OOF 常数分数会产生非 0.5 的 AUROC（折间基准率不同），只作对照；检查点按完整轨迹长度回看，不是在线部署触发器；固定 `deepseek-chat` / 中文任务 / `max_steps=12`，不可外推。
+
+复现 Phase 2：
+```powershell
+python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+```
+
 ## 边界（不是这个项目要做的事）
 
 - 不是训模型，不是造新范式。
 - **不做"运行中切换范式"**。先把这个测准；若有余力，再作为附录实验。
-- 后续阶段（Phase 2）在已有 trace 上做“可观测轨迹特征的早期失败预警”（同范式内），并探索性检验跨范式迁移；不宣称原创方法或必然正结果。Phase 3 才引入 LangChain / AutoGen 做框架对照。
+- Phase 2 已按 `docs/PHASE2_PLAN.md` 做过一版探索性检验：同范式内可观测轨迹特征早期失败预警 + 跨范式迁移探索；不宣称原创方法或必然正结果（结果见上节与 `reports/phase2_results.json`）。Phase 3 才引入 LangChain / AutoGen 做框架对照（可选、后置）。
 
 ## 环境与技术栈（已确定）
 
@@ -86,7 +116,8 @@ agent-paradigm-eval/
   README.md                  ← 本文件（就是报告）
   AGENTS.md                  ← 给 AI 编码代理看的工程手册
   docs/paradigm-spec.md      ← 三种范式的实现规格
-  docs/NEXT_WORK_PROMPT.md   ← 下一阶段工作提示词（可直接粘贴给 AI 代理）
+  docs/NEXT_WORK_PROMPT.md   ← MVP 阶段工作提示词（历史）
+  docs/PHASE2_PLAN.md        ← Phase 2 预注册计划、特征与评估口径
   tasks/README.md            ← 任务格式与三桶说明
   tasks/tasks.jsonl          ← 20 条任务（7 no_tool + 7 one_lookup + 6 code_fix）
   lab/common.py              ← 共享解析器与结果结构
@@ -95,8 +126,13 @@ agent-paradigm-eval/
   lab/cot_bare.py            ← CoT 裸实现
   lab/react_bare.py          ← ReAct 裸实现
   lab/plan_bare.py           ← Plan-and-Execute 裸实现
+  forecast/features.py       ← 轨迹前缀特征提取（仅可观测）
+  forecast/dataset.py        ← payload 去重与特征数据集构建
+  forecast/evaluate.py       ← baseline / logistic / PyTorch MLP 与指标
+  forecast/run_phase2.py     ← Phase 2 CLI 入口
   eval/grade.py              ← 独立判分脚本
   eval/run.py                ← 运行 runner
+  reports/phase2_results.json← Phase 2 探索性评估结果（入库）
   pytest.ini                 ← pytest testpaths=tests
   tests/                     ← 单元测试
   runs/                      ← trace 与结果表（不入库）
@@ -121,8 +157,8 @@ python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 ```
 
-> `eval.run` 已实现并跑通 20 条任务 × 3 范式；`python -m pytest -q` 当前 13 个测试全部通过。
+> `eval.run` 已实现并跑通 20 条任务 × 3 范式；`python -m pytest -q` 当前 19 个测试全部通过。Phase 2 另需安装 `requirements-ml.txt`。
 
 ## 下一步
 
-见 `docs/NEXT_WORK_PROMPT.md`。
+Phase 1（MVP + M2 20 条基线）与 Phase 2 探索性一版已完成。剩余可选项：扩大 Phase 2 任务/失败样本与重复次数（当前 ReAct/Plan 各仅 1 个失败，跨范式迁移不可判定），以及可选的 Phase 3（LangChain / LangGraph / AutoGen 框架对照）。

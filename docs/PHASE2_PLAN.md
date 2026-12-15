@@ -1,0 +1,75 @@
+# Phase 2 预注册计划：可观测轨迹特征的早期失败预警与跨范式迁移探索
+
+> 状态：2026-12-15 预注册并执行一版；执行结果见 `reports/phase2_results.json` 与 README 的 Phase 2 结果节。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
+
+## 数据来源与去重
+
+- 来源：`runs/*.json`（Phase 1 的 run payload：`task_id`、`paradigm`、`timestamp`、`repeat`、`config`、`result`）。
+- 去重：每个 `(task_id, paradigm)` 取 `timestamp` 最新的 payload；当前数据为 20 条任务 × 3 范式 = 60 个 payload。
+- 标签：`label = 0 if result.success else 1`（即最终是否失败）；仅用于评估，绝不进入特征。
+- 范式：`cot`、`react`、`plan`。
+
+## 检查点（prefix checkpoints）
+
+对每个 run 的轨迹按步切分（每个 `thought` 或 `plan` 事件开启一步，之后附着的 `action` / `observation` / `answer` 归入该步）。按预注册进度取前缀：
+
+| checkpoint | 前缀步数（总步数 T） |
+|---|---|
+| `first` | 1 |
+| `p25` | ceil(0.25 × T)，至少 1 |
+| `p50` | ceil(0.50 × T) |
+| `p75` | ceil(0.75 × T) |
+| `last` | T |
+
+说明：这是**离线按完整轨迹长度划分进度**的分析口径，便于比较不同范式；不是在线部署触发器。在线部署应使用固定步数/预算触发，留作后续工作。每个 checkpoint 生成一行样本。
+
+## 特征（仅可观测，12 维）
+
+不包含隐藏状态、最终 `success`/`failure_label`、题目标签、最终答案内容或任何未来事件。全部来自当前前缀的 trace 事件：
+
+1. `progress_ratio`：`prefix_steps / max_steps`
+2. `tokens_latest`：当前步模型输出 token 数
+3. `tokens_cum`：前缀累计模型输出 token 数
+4. `token_growth_ratio`：当前步 token / 前面步平均 token（仅 1 步时为 1.0）
+5. `n_tool_actions`：前缀内非 `finish` 的 action 数
+6. `repeat_action_rate`：前缀内重复 action（内容相同）占比
+7. `error_obs_rate`：含错误关键词的 observation 占比
+8. `format_hint_count`：格式提示类 observation 次数
+9. `step_done_count`：出现 `STEP_DONE` 的事件数
+10. `has_answer`：前缀内是否已有非空 answer 事件（0/1）
+11. `plan_parse_failed`：前缀内 plan 事件解析失败或出现 `plan_parse_error`（0/1）
+12. `plan_step_count`：最近一次成功解析的 plan 步骤数（无 plan 为 0）
+
+数据集中每行保存：`task_id`、`paradigm`、`run_timestamp`、`checkpoint`、`prefix_steps`、`total_steps`、`label`、`success`、`failure_label`、`features`（上述 12 维向量）。
+
+## 模型与评估
+
+### 同范式内（within-paradigm）
+
+- 划分：**按 `task_id` 分组 5 折 GroupKFold（shuffle=True, seed=0）**，避免同一任务跨折泄漏；所有指标基于 out-of-fold 预测。
+- 基线/模型：
+  - `majority`：每折训练集正类比例。
+  - `rule`：固定风险分 = `2*plan_parse_failed + format_hint_count + error_obs_rate + 0.5*repeat_action_rate + (0.5 if not has_answer else 0)`。
+  - `logistic`：StandardScaler + LogisticRegression(max_iter=1000)。
+  - `mlp`：小型 PyTorch MLP（12→16→8→1，ReLU，Adam lr=0.01，150 epochs，seed=0），特征在模型内标准化。
+- 指标：AUROC、AUPRC、10% FPR 下的 recall、Brier score；同时记录 n、n_positive、n_negative、状态。
+
+### 跨范式迁移（cross-paradigm）
+
+- 以 `cot` 为源范式训练 `majority` / `logistic` / `mlp`（源数据为对应 checkpoint 的 CoT 行），直接预测 `react` 与 `plan` 对应 checkpoint 的行；同样训练多为 1 个数据点，样本极小，结果只作描述性/探索性，不作因果或显著性结论。
+- 不把跨范式结果表述为“已证明可行”；如目标中正类过少（当前 ReAct、Plan 各 1 个失败），在报告中明确标注 `insufficient_classes` 或仅作描述性 AUROC。
+
+### 限制（预注册时已知）
+
+- 20 条任务、3 范式、每组合 1 次运行；样本很小，指标方差大；所有结果是探索性。
+- 检查点按完整轨迹长度划分，使用到了最终长度（非在线可部署）；特征本身不使用未来信息。
+- 中文任务集、固定 `deepseek-chat`、固定 `max_steps=12`，不能外推到其他模型/框架。
+- 跨范式迁移样本极小，只能作为后续扩大样本的起点。
+
+## 产出
+
+- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_phase2.py`
+- `tests/test_forecast_features.py`
+- `runs/phase2_features.jsonl`（本地生成，不入库）
+- `reports/phase2_results.json`（入库）
+- README 的 Phase 2 结果节、AGENTS 状态更新、`notes/failures.md` 异常记录

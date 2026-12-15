@@ -12,3 +12,7 @@
 | 2026-12-15 | react | b1-007 | wrong_answer | 方程求解算成 x=9.6，期望 8 | 模型算术错误 |
 | 2026-12-15 | plan | b1-005 | plan_parse_error | planner 直接输出 "27" 而不是 JSON 计划 | planner 未遵守输出格式 |
 | 2026-12-15 | plan | b3-001..b3-006 | success（steps=12） | 6 条 code_fix 全部用满 max_steps=12 才 finish | executor 调用冗余，待 Phase 2/后续优化 |
+| 2026-12-15 | - | - | - | Phase 2 测试初次失败 2 项：plan 测试条目缺 `goal` 被 `lab.common.extract_plan` 拒绝；timestamp 断言不一致 | 改成含 `goal` 的 plan 条目；使用完整 ISO timestamp |
+| 2026-12-15 | - | - | - | Phase 2 评估中 rule 风险分可能 >1，触发 `ValueError: y_prob contains values greater than 1: 1.5` | 仅在分数位于 [0,1] 时计算 Brier，否则记 None |
+| 2026-12-15 | react / plan | 全部 | 样本不足 | 20 条任务中 ReAct 仅 b1-007 失败、Plan 仅 b1-005 失败；跨范式迁移目标每范式仅 1 个正类，指标不可判定 | 后续需扩大任务数、重复次数或增加难例，不能把当前指标当结论 |
+| 2026-12-15 | 全部 | 全部 | 评估设计限制 | 检查点按完整轨迹步数回看（first/p25/p50/p75/last），不是在线部署触发器；majority OOF 因折间常数折差异 AUROC 非 0.5 | 报告中如实说明；后续可改为固定步预算或在线触发器评估 |
