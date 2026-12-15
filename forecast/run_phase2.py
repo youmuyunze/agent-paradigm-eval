@@ -1,4 +1,7 @@
-"""CLI entry point for Phase 2 feature dataset and exploratory evaluation."""
+"""MVP core entry point: observable-feature early failure warning and cross-paradigm transfer."""
+
+# Historical filename (Phase 2); the project MVP core is implemented here and
+# exposed via forecast.run_mvp as well.
 
 from __future__ import annotations
 
@@ -19,7 +22,9 @@ def _fmt(value: float | None) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build Phase 2 feature dataset and run exploratory evaluation.")
+    parser = argparse.ArgumentParser(
+        description="Build observable-feature dataset and run MVP early-failure + all-pairs cross-paradigm transfer evaluation."
+    )
     parser.add_argument("--runs-dir", default="runs")
     parser.add_argument("--dataset-out", default="runs/phase2_features.jsonl")
     parser.add_argument("--out", default="reports/phase2_results.json")
@@ -88,24 +93,28 @@ def main() -> None:
 
     for checkpoint in CHECKPOINTS:
         results["cross_paradigm"][checkpoint] = {}
-        for target in ("react", "plan"):
-            results["cross_paradigm"][checkpoint][target] = {}
-            for model_name in ("majority", "logistic", "mlp"):
-                results["cross_paradigm"][checkpoint][target][model_name] = evaluate_transfer(
-                    rows,
-                    "cot",
-                    target,
-                    checkpoint,
-                    model_name=model_name,
-                    seed=args.seed,
-                    epochs=args.epochs,
-                )
+        for source in PARADIGMS:
+            results["cross_paradigm"][checkpoint][source] = {}
+            for target in PARADIGMS:
+                if source == target:
+                    continue
+                results["cross_paradigm"][checkpoint][source][target] = {}
+                for model_name in ("majority", "logistic", "mlp"):
+                    results["cross_paradigm"][checkpoint][source][target][model_name] = evaluate_transfer(
+                        rows,
+                        source,
+                        target,
+                        checkpoint,
+                        model_name=model_name,
+                        seed=args.seed,
+                        epochs=args.epochs,
+                    )
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"Phase 2 dataset: {len(payloads)} payloads -> {n_rows} rows -> {args.dataset_out}")
+    print(f"MVP core dataset: {len(payloads)} payloads -> {n_rows} rows -> {args.dataset_out}")
     print("Within-paradigm (grouped CV):")
     for paradigm in PARADIGMS:
         for checkpoint in CHECKPOINTS:
@@ -121,17 +130,21 @@ def main() -> None:
                 f"  {paradigm:5} {checkpoint:5} n={res['n']} pos={res['n_positive']} | "
                 + " | ".join(parts)
             )
-    print("Cross-paradigm (source=cot):")
+    print("Cross-paradigm (all source -> target):")
     for checkpoint in CHECKPOINTS:
-        for target in ("react", "plan"):
-            for name in ("majority", "logistic", "mlp"):
-                res = results["cross_paradigm"][checkpoint][target][name]
-                m = res["metrics"]
-                print(
-                    f"  {checkpoint:5} {target:5} {name:8} n_pos={res.get('n_positive_target')} "
-                    f"AUROC {_fmt(m['auroc'])} AUPRC {_fmt(m['auprc'])} "
-                    f"recall@10%FPR {_fmt(m['recall_at_10fpr'])}"
-                )
+        for source in PARADIGMS:
+            for target in PARADIGMS:
+                if source == target:
+                    continue
+                for name in ("majority", "logistic", "mlp"):
+                    res = results["cross_paradigm"][checkpoint][source][target][name]
+                    m = res["metrics"]
+                    print(
+                        f"  {checkpoint:5} {source}->{target:5} {name:8} "
+                        f"n_pos_src={res.get('n_positive_source')} n_pos_tgt={res.get('n_positive_target')} "
+                        f"AUROC {_fmt(m['auroc'])} AUPRC {_fmt(m['auprc'])} "
+                        f"recall@10%FPR {_fmt(m['recall_at_10fpr'])} status={res.get('status')}"
+                    )
     print(f"Wrote {out_path}")
 
 

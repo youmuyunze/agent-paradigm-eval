@@ -1,23 +1,25 @@
-# Agent 推理范式实测（agent-paradigm-eval）
+# Agent 早期失败预警与跨范式迁移（agent-paradigm-eval）
 
-> 在**固定模型、固定任务集、固定工具**上，量化 CoT / ReAct / Plan-and-Execute 三种范式的成功率、token 成本、耗时与失败模式。
+> **MVP 核心（项目目的）**：只用可观测轨迹特征做早期失败预警，并检验预测器能否跨 CoT / ReAct / Plan-and-Execute 迁移。
+>
+> 三范式（CoT / ReAct / Plan-and-Execute）对照采样只是生成 trace 与失败标签的数据底座，不是最终目的。
 
-## 要回答的问题
+## 要回答的问题（MVP 核心）
 
-1. 同一模型、同一批任务下，三种范式各自成功率多少？差多少？
-2. 谁更省钱、谁更快？差距在不同任务类型上怎么变？
-3. 三种范式分别是怎么失败的？（失败分类统计）
+1. 只用可观测轨迹前缀特征（不看隐藏状态、不看最终 `success`/`failure_label`、不看未来事件），能否在轨迹中途预警最终失败？
+2. 在一个范式上训练好的预测器，直接用于另一个范式时性能掉多少？CoT / ReAct / Plan-and-Execute 两两组合的 6 个源→目标方向里，哪些有迁移信号、哪些没有？
+3. 最简核心功能能否端到端运行：特征抽取 → 同范式/跨范式评估 → 可保存加载的预测器与命令行复现？
 
 **假设（可证伪）：**
 
-- H1：不存在单一范式在所有任务上占优。
-- H2：Plan-and-Execute 在长程任务上更省 token，但前提错一次就整段报废。
-- H3：CoT 在信息全在题面的任务上最划算，在需要工具的任务上会败。
+- H1：只用可观测前缀特征能获得高于随机的失败预警信号，但样本很少时不稳定。
+- H2：不同范式的失败前兆不同（Plan 的计划解析失败更直接；ReAct 依赖循环/工具错误等更弱、更晚的信号）。
+- H3：在一个范式上训练的预测器直接迁移到另一种范式通常会掉点，但可能保留部分信号。
 
 ## 依据
 
 - Select-then-Solve（arXiv:2604.06753）在 4 个模型 × 10 个基准上跑了约 18,000 次：没有单一范式占优，oracle 选择比最佳固定范式平均高 17.1pp。
-- 但它只在英文通用基准上测过，没告诉我们：中文任务、代码修复这类具体领域、我们这种预算下该怎么选。本项目就补这个。
+- 但它只做任务级“选哪个范式”，没有回答“轨迹中途能否用可观测特征预警失败、预测器能否跨范式迁移”。本项目把这两个问题作为 MVP 核心，并保留三范式对照作为数据底座。
 
 ## 方法（固定变量）
 
@@ -27,6 +29,14 @@
 - 上限：每任务 `max_steps=12`、token 预算一致。
 - 判分：脚本自动判分，不用模型自评。
 - 记录：每次 run 的完整 trace 存 JSON。
+
+## MVP 核心功能（最简必需范围）
+
+1. **特征**：`forecast/features.py` 从 trace 前缀抽 12 维纯可观测特征（token、增长比、工具 action、重复率、错误 observation、格式提示、STEP_DONE、has_answer、plan 解析状态等），不读 `success`/`failure_label`/最终答案/隐藏状态。
+2. **同范式内早期失败预警**：在 `first / p25 / p50 / p75 / last` 五个检查点，用按 `task_id` 分组的 5 折 GroupKFold 评估 majority / rule / logistic / PyTorch MLP，输出 AUROC、AUPRC、recall@10%FPR。
+3. **跨范式迁移**：以 CoT / ReAct / Plan-and-Execute 的每个范式为源，直接预测另外两个目标（共 6 个有序源→目标方向），记录源/目标正类数与指标。
+4. **可加载预测器**：`forecast/train.py` 训练保存 PyTorch MLP artifact；`forecast/predict.py` 加载 artifact 对单条 payload 前缀输出风险分。
+5. **一条命令可运行**：`python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json`（`forecast.run_phase2` 为历史同名入口）。
 
 ## 指标
 
@@ -39,7 +49,7 @@
 | avg_steps | 平均步数 |
 | failure_label 分布 | 失败类型的计数（见 docs/paradigm-spec.md） |
 
-## 当前结果（M2：20 条任务 × 3 范式 × 1 次）
+## 数据底座结果 A（基础 20 条任务 × 3 范式 × 1 次）
 
 运行时间：2026-12-15；模型 `deepseek-chat`，`temperature=0`，`max_steps=12`，每个组合跑 1 次；原始 trace 在本地 `runs/`（不入库）。
 
@@ -63,9 +73,9 @@
 - Plan-and-Execute 19/20，唯一失败是 `b1-005` 的 `plan_parse_error`（planner 直接输出 `27` 而非 JSON 计划）；平均 token 3710.2，约为 ReAct 的 4 倍。
 - 6 条 `code_fix` 上 Plan 全部成功但平均用满 12 步（`avg_steps=12.00`、平均 8438.8 token），而 ReAct 平均 6.33 步、2299.3 token；本设置下 H2“Plan 更省 token”未得到支持。
 
-## 扩展结果（48 条任务：基础 20 + hard 28，2026-12-15）
+## 数据底座结果 B（48 条任务：基础 20 + hard 28，2026-12-15）
 
-为给 Phase 2 增加失败样本，新增 28 条更难的题（`tasks/hard_tasks.jsonl`，由 `scripts/build_hard_tasks.py` 生成；合并为 `tasks/all_tasks.jsonl` 48 条）。三范式共用同一 runner，仍为 1 次/组合，原始 trace 在本地 `runs/`。
+为给 MVP 核心（早期失败预警与迁移）增加失败正类样本，新增 28 条更难的题（`tasks/hard_tasks.jsonl`，由 `scripts/build_hard_tasks.py` 生成；合并为 `tasks/all_tasks.jsonl` 48 条）。三范式共用同一 runner，仍为 1 次/组合，原始 trace 在本地 `runs/`。
 
 | 范式 | n | success_rate | avg_total_tokens | avg_wall_seconds | avg_steps | failure_label 分布 |
 |---|---:|---:|---:|---:|---:|---|
@@ -87,13 +97,13 @@
 - Plan 10 个失败：5 个 `plan_parse_error`（b1-005、h1-005、h1-006、h1-008、h1-010），5 个 `wrong_answer`（h1-004 答 46；h2-001 答 730.0 vs 552.25；h2-002 答 6；h2-003 答 42.5；h2-008 答 178.8）。其中 h2-003/h2-008 同样是尾随零问题。
 - 加入 hard 题后，Plan 成功率低于 ReAct（38/48 vs 43/48），token 仍远高于 ReAct（3832.3 vs 1081.2），H2 仍未得到支持；两范式 code_fix 均 14/14，但 one_lookup 上各有 4 条失败。
 
-## Phase 2 结果（M3：可观测轨迹特征的早期失败预警，探索性）
+## MVP 核心结果（可观测前缀特征早期失败预警 + 跨范式迁移，探索性）
 
 运行时间：2026-12-15。**预注册计划与限制见 `docs/PHASE2_PLAN.md`**；结果是探索性的，不宣称原创或正结果。
 
 - 数据：`runs/` 中 48 条任务 × 3 范式 = 144 个 payload（每个 `(task_id, paradigm)` 取最新）；按 `first / p25 / p50 / p75 / last` 五个进度检查点生成 720 行前缀样本。
 - 特征：12 维可观测前缀特征（token、增长比、工具 action、重复率、错误 observation、格式提示、STEP_DONE、has_answer、plan 解析状态等）；不使用 `success`/`failure_label`、隐藏状态、最终答案内容或未来事件（检查点本身按完整轨迹步数回看，是离线分析口径）。
-- 评估：同范式内按 `task_id` 做 5 折 GroupKFold（shuffle=True, seed=0）OOF；模型为 majority、rule、logistic、PyTorch MLP（12→16→8→1，150 epochs）。跨范式以 CoT 为源直接预测 ReAct / Plan。完整数字见 `reports/phase2_results.json`。失败正类：CoT 31/48、ReAct 5/48、Plan 10/48（标签 1=失败）。
+- 评估：同范式内按 `task_id` 做 5 折 GroupKFold（shuffle=True, seed=0）OOF；模型为 majority、rule、logistic、PyTorch MLP（12→16→8→1，150 epochs）。跨范式迁移：对 {cot, react, plan} 的所有有序源→目标组合（6 个方向）分别训练并直接预测目标，记录源/目标正类数。完整数字见 `reports/phase2_results.json`（`within_paradigm` 与 `cross_paradigm[checkpoint][source][target][model]`）。失败正类：CoT 31/48、ReAct 5/48、Plan 10/48（标签 1=失败）。
 
 同范式内（每格 AUROC / AUPRC / recall@10%FPR；CoT 只有 1 步，五个检查点相同）：
 
@@ -115,18 +125,24 @@
 - CoT 失败样本最多（31/48），且有弱到中等信号：MLP AUROC 0.864 / AUPRC 0.912 / recall@10%FPR 0.419；logistic 0.835 / 0.893 / 0.290；rule 0.661 / 0.760 / 0.323。
 - ReAct 仅 5 个失败：MLP 在 p25 达 AUROC 0.728 / AUPRC 0.242 / recall@10%FPR 0.400，但其它检查点接近随机或反向（first 0.616、p50 0.477、p75 0.465、last 0.430）；rule 0.453–0.658。不能稳定预警。
 - Plan 有 10 个失败：MLP 在 p50 达 AUROC 0.858 / AUPRC 0.754 / recall@10%FPR 0.600；logistic 在 last 为 0.779 / 0.715 / 0.600；但仍只有 10 个正类、单数据集、单次运行，不能当泛化结果。
-- 跨范式（CoT → ReAct / Plan）：ReAct 目标 5 个正类，MLP first AUROC 0.798 / AUPRC 0.327 / recall 0.400，但后续检查点在约 0.43–0.73 间波动；Plan 目标 10 个正类，logistic first..last AUROC 0.721 / 0.736 / 0.751 / 0.788 / 0.796（AUPRC 0.640 / 0.644 / 0.647 / 0.700 / 0.676，recall 0.5），MLP 在 Plan 目标恒为 0.250 / 0.162 / 0。结果混合且不稳定，**不能宣称迁移可行或不可行**。
+- 跨范式迁移（全部 6 个源→目标方向，每个检查点在源范式行上训练、在目标范式行上预测；仅描述性结论）：
+  - CoT→Plan（目标 10 个正类）：logistic first..last AUROC 0.721 / 0.736 / 0.751 / 0.788 / 0.796（AUPRC 0.640 / 0.644 / 0.647 / 0.700 / 0.676）；MLP 在 Plan 目标恒为 0.250 / 0.162。
+  - Plan→CoT（目标 31 个正类、源 10 个正类）：logistic p25..last 约 0.835 / 0.835 / 0.837 / 0.839（first 仅 0.165）；MLP 在 0.195–0.516 间波动。
+  - React→Plan（目标 10 个正类、源 5 个正类）：logistic first..last 约 0.279–0.792（p75 0.792、last 0.726）；MLP 约 0.379–0.689；前段偏弱。
+  - CoT→React 与 Plan→React（目标均只有 5 个正类）：AUROC 约在 0.39–0.80 间大幅波动；React→CoT：logistic 多数检查点 0.165–0.216，MLP 仅 p50 约 0.797，不稳定。
+  - **结论：当前 48 条任务 × 1 次、ReAct/Plan 分别只有 5 / 10 个失败正类的样本下，迁移信号混合且不稳定；不能宣称迁移可行或不可行。** 完整逐项数字（含 majority / logistic / MLP、5 个检查点与源目标正类数）见 `reports/phase2_results.json`。
 - 限制：48 条任务 × 1 次、单模型；ReAct 5 个失败、Plan 10 个失败，正类过少；检查点按完整轨迹长度回看，不是在线部署触发器；严格 exact 判分把 h2-003 / h2-008 的尾随零格式差异计入 `wrong_answer`；majority 的分组折常数因折间基准率不同产生非 0.5 AUROC。
 - 预测器演示：`forecast/train.py` 按 `cot:last, react:p25, plan:p50` 训练并保存 3 个 PyTorch MLP artifact（`reports/phase2_mlp_*.pt`，全部数据演示，不是泛化证据）；`forecast/predict.py` 可加载 artifact 对单条 run payload 输出 risk（例：p50 Plan 模型对 b1-005 输出约 0.9995）。泛化评估只看上面的 GroupKFold 结果。
 
-复现 Phase 2：
+复现 MVP 核心（早期失败预警与跨范式迁移）：
 ```powershell
-python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+# 历史同名入口：python -m forecast.run_phase2 ...
 python -m forecast.train --runs-dir runs --out-dir reports
 python -m forecast.predict --model reports\phase2_mlp_plan_p50.pt --payload runs\20261215-131549-324129_b1-005_plan_r1.json
 ```
 
-## 扩展结果：Phase 3 框架对照（基础 20 条，探索性）
+## 扩展结果（非 MVP 核心）：Phase 3 框架对照（基础 20 条，探索性）
 
 - 环境：LangChain 1.7.0 / LangChain-core 1.9.5 / LangChain-openai 1.8.10 / LangGraph 1.3.3 / AutoGen 0.7.5（`requirements-framework.txt`）。
 - 实现：`frameworks/langchain_react.py`（LangChain 1.7 `create_agent` 工具调用）、`frameworks/langchain_plan.py`（ChatOpenAI planner + create_agent executor）、`frameworks/autogen_react.py`（AutoGen `AssistantAgent` + `FunctionTool` + `OpenAIChatCompletionClient`，`max_tool_iterations=4`）。`eval/run.py` 增加对应 paradigm 名。共用相同任务题面、模型、工具函数与判分，并适配为统一 trace 格式。
@@ -150,17 +166,17 @@ python -m forecast.predict --model reports\phase2_mlp_plan_p50.pt --payload runs
 
 - 不是训模型，不是造新范式。
 - **不做"运行中切换范式"**。先把这个测准；若有余力，再作为附录实验。
-- Phase 2 已按 `docs/PHASE2_PLAN.md` 做过一版探索性检验：同范式内可观测轨迹特征早期失败预警 + 跨范式迁移探索；不宣称原创方法或必然正结果（结果见上节与 `reports/phase2_results.json`）。Phase 3 已做一版基础 20 条框架对照（见上节），仍是非受控探索，不做运行中切换范式。
+- 项目 MVP 核心已按 `docs/PHASE2_PLAN.md` 完成一版探索性实现：只用可观测前缀特征的早期失败预警 + CoT/ReAct/Plan 全部两两方向（6 个）的跨范式迁移评估 + 可加载预测器；不宣称原创方法或必然正结果（结果见上节与 `reports/phase2_results.json`）。三范式对照与 Phase 3 基础 20 条框架对照是数据底座/扩展，仍是非受控探索，不做运行中切换范式。
 
 ## 环境与技术栈（已确定）
 
 - 环境：Windows + PowerShell；Python 3.13.9（全局解释器，暂无 venv）
-- Phase 1（已实现）：Python 标准库 + `openai 3.69.1`（DeepSeek OpenAI 兼容接口）+ `pytest 9.2.0`
-- Phase 2：`numpy 2.3.5`、`pandas 3.1.2`、`scikit-learn 1.10.0`、`torch 2.15.0`
-- Phase 3（已安装一版）：LangChain 1.7.0、LangGraph 1.3.3、AutoGen 0.7.5
+- 数据底座（Phase 1，已实现）：Python 标准库 + `openai 3.69.1`（DeepSeek OpenAI 兼容接口）+ `pytest 9.2.0`
+- MVP 核心（原 Phase 2，已实现）：`numpy 2.3.5`、`pandas 3.1.2`、`scikit-learn 1.10.0`、`torch 2.15.0`
+- 扩展（Phase 3，已安装一版）：LangChain 1.7.0、LangGraph 1.3.3、AutoGen 0.7.5
 - 配置：项目根目录 `.env`（不提交）：`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL=https://api.deepseek.com`、`MODEL=deepseek-chat`、`MAX_STEPS=12`
 - 数据与记录：任务集 JSONL；每次 run 的 trace 写 JSON 到 `runs/`（不入库）；无数据库、无 Web UI、无 Docker
-- 依赖文件：`requirements.txt`（Phase 1）、`requirements-ml.txt`（Phase 2）、`requirements-framework.txt`（Phase 3）
+- 依赖文件：`requirements.txt`（数据底座）、`requirements-ml.txt`（MVP 核心）、`requirements-framework.txt`（扩展）
 
 ## 目录
 
@@ -169,9 +185,9 @@ agent-paradigm-eval/
   README.md                  ← 本文件（就是报告）
   AGENTS.md                  ← 给 AI 编码代理看的工程手册
   docs/paradigm-spec.md      ← 三种范式的实现规格
-  docs/NEXT_WORK_PROMPT.md   ← MVP 阶段工作提示词（历史）
-  docs/PHASE2_PLAN.md        ← Phase 2 预注册计划、特征与评估口径
-  docs/PHASE3_PLAN.md        ← Phase 3 框架对照计划与限制
+  docs/NEXT_WORK_PROMPT.md   ← 三范式数据底座阶段工作提示词（历史）
+  docs/PHASE2_PLAN.md        ← MVP 核心预注册计划、特征与评估口径（原 Phase 2 编号）
+  docs/PHASE3_PLAN.md        ← 扩展：Phase 3 框架对照计划与限制
   scripts/build_hard_tasks.py← 28 条 hard 任务与夹具生成脚本
   tasks/README.md            ← 任务格式与三桶说明
   tasks/tasks.jsonl          ← 基础 20 条任务（7 no_tool + 7 one_lookup + 6 code_fix）
@@ -187,12 +203,13 @@ agent-paradigm-eval/
   forecast/features.py       ← 轨迹前缀特征提取（仅可观测）
   forecast/dataset.py        ← payload 去重与特征数据集构建
   forecast/evaluate.py       ← baseline / logistic / PyTorch MLP 与指标
-  forecast/run_phase2.py     ← Phase 2 CLI 入口
+  forecast/run_mvp.py        ← MVP 核心 CLI 入口（早期失败预警 + 全部跨范式迁移）
+  forecast/run_phase2.py     ← 历史同名入口（同 MVP 核心逻辑）
   forecast/train.py          ← 训练并保存预测器 artifact
   forecast/predict.py        ← 加载 artifact 对单条 payload 预测
   eval/grade.py              ← 独立判分脚本
   eval/run.py                ← 运行 runner（含 Phase 3 框架名）
-  reports/phase2_results.json← Phase 2 探索性评估结果（入库）
+  reports/phase2_results.json← MVP 核心评估结果（入库）
   reports/phase2_mlp_*.pt    ← 演示用 PyTorch 预测器 artifact（入库）
   pytest.ini                 ← pytest testpaths=tests
   tests/                     ← 单元测试
@@ -220,12 +237,14 @@ python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/all_tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms langchain_react,langchain_plan,autogen_react --repeat 1
+python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+# 或历史同名入口：
 python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
 python -m forecast.train --runs-dir runs --out-dir reports
 ```
 
-> `eval.run` 已实现并跑通基础 20 条 × 3 范式、扩展 48 条 × 3 范式、基础 20 条 × 3 框架；`python -m pytest -q` 当前 22 个测试全部通过。`runs/` 不在仓库里，复现结果需先运行上面的评测命令生成 payload。
+> `eval.run` 已实现并跑通基础 20 条 × 3 范式、扩展 48 条 × 3 范式、基础 20 条 × 3 框架；`python -m pytest -q` 当前 24 个测试全部通过。`runs/` 不在仓库里，复现结果需先运行上面的评测命令生成 payload。
 
 ## 下一步
 
-Phase 1（MVP + M2 20 条基线）、Phase 2 探索性一版、Phase 3 框架对照一版已完成。剩余可选项：扩大 Phase 2 任务/失败样本与重复次数（当前 ReAct 5 个失败、Plan 10 个失败，跨范式迁移不可判定），以及把 Phase 3 框架对照扩到 hard/48 条任务；当前版本不宣称原创方法或正结果。
+MVP 核心已实现并跑通：只用可观测轨迹前缀特征的早期失败预警 + 6 个源→目标跨范式迁移矩阵 + 可加载预测器 artifact；三范式对照是数据底座，Phase 3 框架对照是扩展。剩余可选项：扩大任务集/重复次数以增加 ReAct/Plan 的失败正类样本（当前 ReAct 5 个失败、Plan 10 个失败，迁移结论不稳定），以及把框架对照扩到 hard/48 条任务；当前版本不宣称原创方法或正结果。

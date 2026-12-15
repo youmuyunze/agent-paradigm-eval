@@ -285,21 +285,29 @@ def evaluate_transfer(
     Xs, ys = _rows_xy(source)
     Xt, yt = _rows_xy(target)
     source_rate = float(ys.mean()) if len(ys) else 0.5
-    if model_name == "majority" or len(np.unique(ys)) < 2:
+    source_classes = int(len(np.unique(ys)))
+    if model_name == "majority":
         pred = np.full(len(target), source_rate, dtype=float)
+        status = "ok" if compute_metrics(yt, pred)["status"] == "ok" else "insufficient_target_classes"
+    elif source_classes < 2:
+        pred = np.full(len(target), source_rate, dtype=float)
+        status = "insufficient_source_classes"
     else:
         model = _make_model(model_name, seed=seed, epochs=epochs)
         model.fit(Xs, ys)
         pred = _positive_proba(model, Xt)
+        status = "ok" if compute_metrics(yt, pred)["status"] == "ok" else "insufficient_target_classes"
     metrics = compute_metrics(yt, pred)
     return {
-        "status": "ok" if metrics["status"] == "ok" else "insufficient_target_classes",
+        "status": status,
         "source": source_paradigm,
         "target": target_paradigm,
         "checkpoint": checkpoint,
         "model": model_name,
         "n_source": len(source),
         "n_target": len(target),
+        "n_positive_source": int(ys.sum()),
+        "n_classes_source": source_classes,
         "n_positive_target": int(yt.sum()),
         "metrics": metrics,
     }

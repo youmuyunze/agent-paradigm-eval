@@ -1,5 +1,7 @@
 # 项目总提示词：整体布局、项目事项与 MVP（可直接粘贴给 AI 编码代理）
 
+> **历史说明（2026-12-15 更新）**：本文件写的是项目早期“三范式横评（数据底座）”阶段的 MVP 提示词；按用户后续纠正，项目 **MVP 核心**是“只用可观测轨迹特征做早期失败预警 + 预测器能否跨 CoT/ReAct/Plan 迁移”，见 `README.md` 与 `docs/PHASE2_PLAN.md`。本文件仅作历史参考。
+>
 > 用法：在项目目录 `C:\Users\DELL\Documents\deepseek-harness\default-workspace\agent-paradigm-eval-20261214` 打开 AI 编码会话，把下面“提示词正文”整段粘贴进去。
 >
 > 状态更新（2026-12-15）：Phase 1 MVP 与 M2 已完成（20 条任务 + 3 范式完整基线，结果见 `README.md`）；本提示词是 MVP 轮次的历史提示词，Phase 2 提示词待写。

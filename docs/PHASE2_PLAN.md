@@ -1,6 +1,8 @@
-# Phase 2 预注册计划：可观测轨迹特征的早期失败预警与跨范式迁移探索
+# MVP 核心预注册计划：只用可观测轨迹特征的早期失败预警与预测器跨范式迁移（原 Phase 2 编号）
 
-> 状态：2026-12-15 预注册并执行一版；执行结果见 `reports/phase2_results.json` 与 README 的 Phase 2 结果节。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
+> **MVP 定义**：项目目的必须满足——只用可观测轨迹特征做早期失败预警，并检验预测器能否跨 CoT / ReAct / Plan-and-Execute 迁移。三范式（CoT / ReAct / Plan）对照采样是数据底座，不是最终目的。
+>
+> 状态：2026-12-15 预注册并执行一版；执行结果见 `reports/phase2_results.json` 与 README 的“MVP 核心结果”节。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
 
 ## 数据来源与去重
 
@@ -54,10 +56,11 @@
   - `mlp`：小型 PyTorch MLP（12→16→8→1，ReLU，Adam lr=0.01，150 epochs，seed=0），特征在模型内标准化。
 - 指标：AUROC、AUPRC、10% FPR 下的 recall、Brier score；同时记录 n、n_positive、n_negative、状态。
 
-### 跨范式迁移（cross-paradigm）
+### 跨范式迁移（cross-paradigm，全部源→目标方向）
 
-- 以 `cot` 为源范式训练 `majority` / `logistic` / `mlp`（源数据为对应 checkpoint 的 CoT 行），直接预测 `react` 与 `plan` 对应 checkpoint 的行；同样训练多为 1 个数据点，样本极小，结果只作描述性/探索性，不作因果或显著性结论。
-- 不把跨范式结果表述为“已证明可行”；如目标中正类过少（当前 48 条任务下 CoT 31 失败、ReAct 5 失败、Plan 10 失败），在报告中明确标注正类数量并仅作描述性 AUROC。
+- 源范式与目标范式分别取 `{cot, react, plan}`，枚举所有有序且 `source != target` 的组合（共 6 个方向：`cot→react`、`cot→plan`、`react→cot`、`react→plan`、`plan→cot`、`plan→react`），每个检查点分别训练 `majority` / `logistic` / `mlp`（源数据为对应 checkpoint 的源范式行），直接预测目标范式对应 checkpoint 的行。
+- 每个结果记录 `source`、`target`、`checkpoint`、`model`、`n_source`、`n_target`、`n_positive_source`、`n_positive_target`、`n_classes_source`、`status` 与指标；结果结构为 `cross_paradigm[checkpoint][source][target][model]`。
+- 不把跨范式结果表述为“已证明可行”或“已证明不可行”；当前 48 条任务下 CoT 31 失败、ReAct 5 失败、Plan 10 失败，源/目标正类都少，在报告中明确标注源目标正类数量并仅作描述性 AUROC/AUPRC/recall。
 
 ### 限制（预注册时已知）
 
@@ -68,8 +71,8 @@
 
 ## 产出
 
-- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_phase2.py`、`forecast/train.py`、`forecast/predict.py`
-- `tests/test_forecast_features.py`、`tests/test_frameworks.py`
+- `forecast/features.py`、`forecast/dataset.py`、`forecast/evaluate.py`、`forecast/run_mvp.py`、`forecast/run_phase2.py`、`forecast/train.py`、`forecast/predict.py`
+- `tests/test_forecast_features.py`、`tests/test_forecast_evaluate.py`、`tests/test_frameworks.py`
 - `runs/phase2_features.jsonl`（本地生成，不入库）
 - `reports/phase2_results.json`、`reports/phase2_mlp_*.pt`（入库）
 - README 的 Phase 2 结果节、AGENTS 状态更新、`notes/failures.md` 异常记录

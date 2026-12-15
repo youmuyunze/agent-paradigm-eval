@@ -4,7 +4,9 @@
 
 ## 项目是什么
 
-Agent 推理范式实测：固定模型、固定任务集、固定工具，量化 CoT / ReAct / Plan-and-Execute 三种范式的成功率、token、耗时与失败模式。
+**MVP 核心**：只用可观测轨迹前缀特征做早期失败预警，并检验预测器能否跨 CoT / ReAct / Plan-and-Execute 迁移（6 个源→目标方向）。
+
+三范式（CoT / ReAct / Plan-and-Execute）对照采样是生成 trace 与失败标签的数据底座；Phase 3 框架对照是扩展，不是 MVP 核心。
 
 ## 环境与技术栈（已确定）
 
@@ -21,18 +23,18 @@ Agent 推理范式实测：固定模型、固定任务集、固定工具，量�
 ## 目录
 
 - `lab/`：`llm.py`（模型调用封装）、`tools.py`（共享工具）、三个裸实现 `cot_bare.py` / `react_bare.py` / `plan_bare.py`
-- `forecast/`：Phase 2 可观测前缀特征、评估、`train.py` 与 `predict.py`
-- `frameworks/`：Phase 3 LangChain / LangGraph / AutoGen 适配器（`langchain_react.py` / `langchain_plan.py` / `autogen_react.py`）
+- `forecast/`：MVP 核心（可观测前缀特征、同范式预警、全部 6 方向跨范式迁移评估、`run_mvp.py` / `run_phase2.py` / `train.py` / `predict.py`）
+- `frameworks/`：扩展 Phase 3 LangChain / LangGraph / AutoGen 适配器（`langchain_react.py` / `langchain_plan.py` / `autogen_react.py`）
 - `tasks/`：`tasks.jsonl`（基础 20 条）、`hard_tasks.jsonl`（hard 28 条）、`all_tasks.jsonl`（48 条）与判分规则
 - `scripts/build_hard_tasks.py`：生成 hard 任务与夹具
 - `eval/` 判分 `grade.py` 与 runner `run.py`（含框架 paradigm 名）
-- `reports/` Phase 2 结果与 MLP artifacts（`phase2_results.json`、`phase2_mlp_*.pt`，入库）
+- `reports/` MVP 核心结果与 MLP artifacts（`phase2_results.json`、`phase2_mlp_*.pt`，入库）
 - `tests/` 单元测试
 - `runs/` 运行输出（不入库）
 - `notes/failures.md` 失败记录
-- `docs/NEXT_WORK_PROMPT.md` MVP 阶段工作提示词（历史）
-- `docs/PHASE2_PLAN.md` Phase 2 预注册计划、特征与评估口径
-- `docs/PHASE3_PLAN.md` Phase 3 框架对照计划与限制
+- `docs/NEXT_WORK_PROMPT.md` 三范式数据底座阶段工作提示词（历史）
+- `docs/PHASE2_PLAN.md` MVP 核心（原 Phase 2）预注册计划、特征与评估口径
+- `docs/PHASE3_PLAN.md` 扩展 Phase 3 框架对照计划与限制
 
 ## 硬规则
 
@@ -42,6 +44,7 @@ Agent 推理范式实测：固定模型、固定任务集、固定工具，量�
 4. 每次 run 必须把 trace 写 JSON 到 `runs/`，记录 token、耗时、步数、failure_label。
 5. 任何时候不把 API key 写进仓库。
 6. 先跑通、再优化，不要把 v1 复杂化。
+7. 早期失败预警特征只允许来自可观测轨迹前缀（不含 `success`/`failure_label`、隐藏状态、最终答案内容或未来事件）；评估按 `task_id` 做分组划分；不宣称原创或因果。
 
 ## 常用命令
 
@@ -53,18 +56,19 @@ python -m pytest -q
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/all_tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms langchain_react,langchain_plan,autogen_react --repeat 1
-python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json
+python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json  # 历史同名入口，同逻辑
 python -m forecast.train --runs-dir runs --out-dir reports
 ```
 
-（`eval.run` 是约定的命令行入口，Phase 1 实现后必须保持这条可用；`forecast.run_phase2` 是 Phase 2 入口；`forecast.train/predict` 是 Phase 2 模型 artifact 入口。）
+（`eval.run` 是约定的命令行入口，数据底座实现后必须保持可用；`forecast.run_mvp` 是 MVP 核心入口；`forecast.run_phase2` 保留兼容；`forecast.train/predict` 是预测器 artifact 入口。）
 
 ## 阶段与当前状态
 
-- Phase 1（已完成）：三范式裸实现、共享工具、独立判分、runner、22 个单元测试；基础 20 条和扩展 48 条（20 + hard 28）任务基线完成；README 有结果表。
-- Phase 2（已完成一版探索性检验）：48 条任务 × 3 范式 = 144 payload、720 行前缀样本；12 维可观测特征、5 个检查点、majority/rule/logistic/PyTorch MLP 同范式 5 折 group CV，以及 CoT→ReAct/Plan 的探索性迁移；结果与限制见 README 与 `reports/phase2_results.json`。CoT 31/48 失败、ReAct 5/48、Plan 10/48；正类仍少，迁移结论不能确定。
-- Phase 3（已完成一版探索性框架对照，基础 20 条）：LangChain ReAct 1.000、LangChain Plan 0.950、AutoGen ReAct 1.000；与裸实现不是严格等提示词对照，详见 README。
-- 当前进度：Phase 1 + M2 + Phase 2 探索版 + Phase 3 基础对照已完成；下一步可扩大样本/重复次数（Phase 2），或把框架对照扩到 hard/48 条任务。
+- 数据底座（Phase 1 + M2，已完成）：三范式裸实现、共享工具、独立判分、runner、24 个单元测试；基础 20 条和扩展 48 条（20 + hard 28）任务基线完成；README 有结果表。
+- **MVP 核心（原 Phase 2，已完成一版探索性实现）**：48 条任务 × 3 范式 = 144 payload、720 行前缀样本；12 维可观测前缀特征、5 个检查点、majority/rule/logistic/PyTorch MLP 同范式 5 折 group CV，以及 CoT/ReAct/Plan 全部 6 个源→目标方向的迁移评估；结果与限制见 README 与 `reports/phase2_results.json`。失败正类：CoT 31/48、ReAct 5/48、Plan 10/48；迁移信号混合不稳定，不能判定可行/不可行。
+- 扩展（Phase 3，已完成一版探索性框架对照，基础 20 条）：LangChain ReAct 1.000、LangChain Plan 0.950、AutoGen ReAct 1.000；与裸实现不是严格等提示词对照，详见 README。
+- 当前进度：MVP 核心已实现并可命令行复现；三范式对照是数据底座，框架对照是扩展。下一步可选：扩大任务/重复次数以增加 ReAct/Plan 失败正类；或把框架对照扩到 hard/48 条。
 
 ## 工作流
 
