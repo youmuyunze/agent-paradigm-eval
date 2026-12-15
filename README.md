@@ -23,8 +23,8 @@
 
 ## 方法（固定变量）
 
-- 模型：deepseek-chat，temperature=0，同一个 endpoint。
-- 任务集：基础 20 条 + 硬题扩展 28 条 + extra 24 条 = 72 条，三桶（见 `tasks/README.md`）。
+- 模型：deepseek-chat，主线 temperature=0；受控独立重复采样协议 temperature=0.7，两者严格分表、不混用。
+- 任务集：基础 20 条 + 硬题扩展 28 条 + extra 24 条 + extra2 32 条 = 104 条，三桶（见 `tasks/README.md`）。
 - 工具：`read_file` / `list_dir` / `write_file` / `run_test`，三种范式共用同一套。
 - 上限：每任务 `max_steps=12`、token 预算一致。
 - 判分：脚本自动判分，不用模型自评。
@@ -32,9 +32,9 @@
 
 ## MVP 核心功能（最简必需范围）
 
-1. **特征**：`forecast/features.py` 从 trace 前缀抽 12 维纯可观测特征（token、增长比、工具 action、重复率、错误 observation、格式提示、STEP_DONE、has_answer、plan 解析状态等），不读 `success`/`failure_label`/最终答案/隐藏状态。
-2. **同范式内早期失败预警**：在 `first / p25 / p50 / p75 / last` 五个检查点，用按 `task_id` 分组的 5 折 GroupKFold 评估 majority / rule / logistic / PyTorch MLP，输出 AUROC、AUPRC、recall@10%FPR。
-3. **跨范式迁移**：以 CoT / ReAct / Plan-and-Execute 的每个范式为源，直接预测另外两个目标（共 6 个有序源→目标方向），记录源/目标正类数与指标。
+1. **特征**：`forecast/features.py` 从 trace 前缀抽 12 维可观测特征，其中主模型只用 9 维纯前缀特征（`PRIMARY_FEATURE_NAMES`），排除 `has_answer`、`plan_parse_failed`、`format_hint_count` 三个结果邻近特征（仅保留在诊断/rule 基线）；不读 `success`/`failure_label`/最终答案/隐藏状态。
+2. **同范式内早期失败预警**：在线固定步检查点 `k1 / k2 / k3 / k4 / k6`（未到该步的 run 跳过），离线 `first / p25 / p50 / p75 / last` 仅作回顾附录；按 `task_id` 分组的 5 折 GroupKFold 评估 majority / rule / logistic / PyTorch MLP，输出 AUROC、AUPRC、recall@10%FPR。
+3. **跨范式迁移**：以 CoT / ReAct / Plan-and-Execute 的每个范式为源，预测另外两个目标（共 6 个有序源→目标方向），按 `task_id` 留出目标任务组（`task_held_out=True`），记录源/目标正类数与指标。
 4. **可加载预测器**：`forecast/train.py` 训练保存 PyTorch MLP artifact；`forecast/predict.py` 加载 artifact 对单条 payload 前缀输出风险分。
 5. **一条命令可运行**：`python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features.jsonl --out reports/phase2_results.json`（`forecast.run_phase2` 为历史同名入口）。
 
@@ -190,7 +190,7 @@
 | Plan→ReAct | 22/12 | 0.616 / 0.199 / 0.167 | 0.676 / 0.303 / 0.250 |
 
 - k2 之后 CoT 无 rows（只有 1 步），跨范式仅剩 ReAct↔Plan；完整结果在 JSON（目标正类 0–10，大量状态 insufficient/no_rows）。
-- **结论（104 条版，任务留出协议）**：同范式 CoT k1 有弱到中等信号（受桶效应影响）、Plan k1 相对较强但仅探索性（22/104 失败，MLP 0.893）、ReAct 仍弱；跨范式任务留出后信号仍混合不稳定（无一致高 AUROC/一致方向），不能判定迁移可行或不可行。扩到 104 条后 ReAct 仅 +2、Plan 仅 +3 失败，继续加简单题的边际收益低；按用户 m01716 指令需检查并更换更针对失败模式的路径（或受控独立重复采样）。
+- **结论（104 条版，任务留出协议）**：同范式 CoT k1 有弱到中等信号（受桶效应影响）、Plan k1 相对较强但仅探索性（22/104 失败，MLP 0.893）、ReAct 仍弱；跨范式任务留出后信号仍混合不稳定（无一致高 AUROC/一致方向）。扩到 104 条后 ReAct 仅 +2、Plan 仅 +3 失败，继续加简单题的边际收益低；已按用户 m01716 指令停止堆题，改用受控独立重复采样协议（见下节）；最终结论以重复采样结果为准。
 - 严格判分 vs 数值归一化（104 条，74 条 exact 任务，`reports/grade_sensitivity.json`）：CoT 35→35 翻 0；ReAct 62→70 翻 8（h2-003,h2-008,x2-001,x2-003,x2-005,x2-008,y2-001,y2-011）；Plan 52→60 翻 8（同）；共 16 条尾随零格式翻转；旧 72 条归档 `reports/grade_sensitivity_72.json`，旧 48 条归档 `grade_sensitivity_48.json`。
 - 限制：104 条×1 次、单模型；CoT 69 个失败含大量桶效应（无工具桶 CoT 失败 4/39，但有工具桶必败），ReAct 仅 12、Plan 22 个失败；在线后期样本更少；temperature=0 重复运行是确定性、不算独立样本；majority 分组常数产生非 0.5 AUROC。
 
@@ -201,6 +201,54 @@ python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features_v3
 python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl tasks/extra_tasks.jsonl tasks/extra2_tasks.jsonl --out reports/grade_sensitivity.json
 python -m forecast.train --runs-dir runs --out-dir reports
 python -m pytest -q
+```
+
+## MVP 核心补充结果：受控独立重复采样（temperature=0.7，repeats=2）
+
+预注册协议见 `docs/REPEAT_PROTOCOL.md`；只取 `config.temperature≈0.7` 的 payload，每个 `(task_id, paradigm, repeat)` 取最新，与 temperature=0 主线严格分离、不合并样本量。
+
+- 采样：104 条 × 3 范式 × 2 repeats = 624 runs（原始 payload 在本地 `runs/`，不入库）。采样结果：CoT 73/208 成功（失败 135：wrong_answer=100, format_error=35）；ReAct 186/208 成功（失败 22：wrong_answer=22）；Plan 166/208 成功（失败 42：plan_parse_error=21, wrong_answer=21）。
+- 数据集：624 payload → 4672 行前缀样本；9 维纯前缀特征；在线检查点 k1/k2/k3/k4/k6；同范式按 task_id 分组 5 折 CV；跨范式 6 方向全部按 task_id 留出目标任务组。结果文件 `reports/phase2_results_repeat_t07.json`（不覆盖主线 `reports/phase2_results.json`）。
+
+同范式内在线检查点（每格 AUROC / AUPRC / recall@10%FPR；n/pos）：
+
+| 范式 | 检查点 | n / pos | rule | logistic | MLP |
+|---|---|---|---|---|---|
+| CoT | k1 | 208 / 135 | 0.630 / 0.740 / 0.259 | 0.682 / 0.732 / 0.037 | 0.727 / 0.760 / 0.178 |
+| CoT | k2–k6 | 0 | — | — | — |
+| ReAct | k1 | 208 / 22 | 0.640 / 0.145 / 0.045 | 0.610 / 0.168 / 0.273 | 0.609 / 0.157 / 0.091 |
+| ReAct | k2 | 130 / 19 | 0.318 / 0.127 / 0.053 | 0.564 / 0.195 / 0.211 | 0.525 / 0.180 / 0.158 |
+| ReAct | k3 | 72 / 4 | 0.046 / 0.046 / 0.000 | 0.812 / 0.158 / 0.000 | 0.537 / 0.094 / 0.250 |
+| ReAct | k4 | 65 / 1 | 0.031 / 0.015 / 0.000 | 0.078 / 0.015 / 0.000 | 0.078 / 0.015 / 0.000 |
+| ReAct | k6 | 60 / 0 | — | — | — |
+| Plan | k1 | 208 / 42 | 0.750 / 0.601 / 0.500 | 0.678 / 0.629 / 0.524 | 0.832 / 0.721 / 0.571 |
+| Plan | k2 | 187 / 21 | 0.506 / 0.116 / 0.000 | 0.694 / 0.185 / 0.095 | 0.787 / 0.488 / 0.571 |
+| Plan | k3 | 181 / 21 | 0.515 / 0.127 / 0.000 | 0.734 / 0.291 / 0.286 | 0.783 / 0.446 / 0.667 |
+| Plan | k4 | 156 / 20 | 0.399 / 0.124 / 0.000 | 0.611 / 0.197 / 0.150 | 0.511 / 0.167 / 0.250 |
+| Plan | k6 | 77 / 11 | 0.192 / 0.111 / 0.000 | 0.652 / 0.286 / 0.091 | 0.513 / 0.303 / 0.273 |
+
+跨范式（k1，任务留出 GroupKFold；每格 majority / logistic / MLP 的 AUROC / AUPRC / recall@10%FPR；括号为源/目标正类）：
+
+| 源→目标 | 源/目标正类 | majority | logistic | MLP |
+|---|---:|---|---|---|
+| CoT→ReAct | 135/22 | 0.450 / 0.102 / 0.000 | 0.367 / 0.093 / 0.091 | 0.469 / 0.097 / 0.000 |
+| CoT→Plan | 135/42 | 0.525 / 0.209 / 0.000 | 0.703 / 0.621 / 0.500 | 0.605 / 0.267 / 0.000 |
+| ReAct→CoT | 22/135 | 0.413 / 0.615 / 0.000 | 0.302 / 0.518 / 0.000 | 0.568 / 0.678 / 0.089 |
+| ReAct→Plan | 22/42 | 0.483 / 0.202 / 0.000 | 0.327 / 0.159 / 0.048 | 0.467 / 0.243 / 0.071 |
+| Plan→CoT | 42/135 | 0.543 / 0.681 / 0.000 | 0.354 / 0.563 / 0.000 | 0.470 / 0.594 / 0.007 |
+| Plan→ReAct | 42/22 | 0.482 / 0.103 / 0.000 | 0.470 / 0.154 / 0.136 | 0.506 / 0.141 / 0.182 |
+
+- k2 之后 CoT 无 rows（只有 1 步），跨范式仅剩 ReAct↔Plan：react→plan majority 0.461 / logistic 0.473 / MLP 0.501（目标正类 21）；plan→react 0.290 / 0.434 / 0.488（目标正类 19）；k4/k6 目标正类 0–1 或 no_rows，无法评估。
+- **最终结论（受控重复采样，temperature=0.7，624 runs）**：
+  - 同范式内：CoT k1 有弱到中等信号（MLP AUROC 0.727 / AUPRC 0.760）、Plan k1 有中等差异信号（MLP 0.832 / 0.721，recall@10%FPR 0.571）且 k2/k3 AUROC 0.787/0.783 但 AUPRC 低，ReAct 仍弱（k1 MLP 0.609、k2 0.525，k3 后正类仅 4/1/0）；这些结果仍需谨慎（任务桶效应、单模型、半重复非完全独立）。
+  - **跨范式迁移**：6 个方向 k1 除 CoT→Plan logistic 0.703 外均接近随机或低于 0.5（0.30–0.57），MLP 在 0.47–0.61 附近；方向、模型、检查点之间没有一致高 AUROC/一致方向，k2 后仅剩 ReAct↔Plan 且约 0.43–0.50。**在该任务分布、模型、提示与预算下，不支持“预测器能跨 CoT/ReAct/Plan 稳定迁移”的假设；报告为不支持/不可行证据（不是绝对不可能证明，也不宣称原创）。**
+- 判分敏感性（重复采样，`reports/grade_sensitivity_repeat_t07.json`）：exact 任务每范式 148 个 run；CoT 73→73（0 翻）；ReAct 126→142（翻 16）；Plan 109→125（翻 16）；共 32 个尾随零格式翻转。主结果仍使用严格 exact 标签。
+- 限制：temperature=0.7 的 repeats 不是完全独立的随机样本（共享任务/提示/模型，且 API 无固定 seed）；按 task_id 分组/留出降低泄漏但不能替代更大模型/任务多样性；只有单模型单 endpoint；未做显著性检验，结论为在该设置下不支持稳定跨范式迁移。
+- 复现：
+```powershell
+python -m eval.run --tasks tasks/all_tasks_v3.jsonl --paradigms cot,react,plan --repeat 2 --temperature 0.7
+python -m forecast.run_mvp --runs-dir runs --all-repeats --temperature 0.7 --dataset-out runs/phase2_features_repeat_t07.jsonl --out reports/phase2_results_repeat_t07.json
+python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl tasks/extra_tasks.jsonl tasks/extra2_tasks.jsonl --all-repeats --temperature 0.7 --out reports/grade_sensitivity_repeat_t07.json
 ```
 
 ## MVP 核心结果（历史 72 条版，2026-12-15；已被上方 104 条版替代）
@@ -313,6 +361,7 @@ agent-paradigm-eval/
   docs/paradigm-spec.md      ← 三种范式的实现规格
   docs/NEXT_WORK_PROMPT.md   ← 三范式数据底座阶段工作提示词（历史）
   docs/PHASE2_PLAN.md        ← MVP 核心预注册计划、特征与评估口径（原 Phase 2 编号）
+  docs/REPEAT_PROTOCOL.md    ← 受控独立重复采样协议（temperature=0.7）与结果
   docs/PHASE3_PLAN.md        ← 扩展：Phase 3 框架对照计划与限制
   scripts/build_hard_tasks.py← 28 条 hard 任务与夹具生成脚本
   scripts/build_extra_tasks.py ← 24 条 extra 任务与夹具生成脚本
@@ -342,8 +391,11 @@ agent-paradigm-eval/
   forecast/grade_sensitivity.py ← 严格 exact vs 数值归一化判分敏感性检查
   eval/grade.py              ← 独立判分脚本
   eval/run.py                ← 运行 runner（含 Phase 3 框架名）
-  reports/phase2_results.json← MVP 核心评估结果（入库）
-  reports/grade_sensitivity.json← 判分敏感性结果（入库）
+  reports/phase2_results.json← MVP 核心评估结果（104 条主线，入库）
+  reports/phase2_results_repeat_t07.json← 受控重复采样结果（入库）
+  reports/phase2_results_72.json / phase2_results_48.json ← 旧版归档
+  reports/grade_sensitivity.json / grade_sensitivity_repeat_t07.json ← 判分敏感性结果
+  reports/grade_sensitivity_72.json / grade_sensitivity_48.json ← 旧版敏感性归档
   reports/phase2_mlp_*.pt    ← 演示用 PyTorch 预测器 artifact（入库）
   pytest.ini                 ← pytest testpaths=tests
   tests/                     ← 单元测试
@@ -372,16 +424,19 @@ python -m eval.run --tasks tasks/tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/all_tasks.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/all_tasks_expanded.jsonl --paradigms cot,react,plan
 python -m eval.run --tasks tasks/all_tasks_v3.jsonl --paradigms cot,react,plan
+python -m eval.run --tasks tasks/all_tasks_v3.jsonl --paradigms cot,react,plan --repeat 2 --temperature 0.7
 python -m eval.run --tasks tasks/tasks.jsonl --paradigms langchain_react,langchain_plan,autogen_react --repeat 1
 python -m forecast.run_mvp --runs-dir runs --dataset-out runs/phase2_features_v3.jsonl --out reports/phase2_results.json
 # 或历史同名入口：
 python -m forecast.run_phase2 --runs-dir runs --dataset-out runs/phase2_features_v3.jsonl --out reports/phase2_results.json
+python -m forecast.run_mvp --runs-dir runs --all-repeats --temperature 0.7 --dataset-out runs/phase2_features_repeat_t07.jsonl --out reports/phase2_results_repeat_t07.json
 python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl tasks/extra_tasks.jsonl tasks/extra2_tasks.jsonl --out reports/grade_sensitivity.json
+python -m forecast.grade_sensitivity --runs-dir runs --tasks tasks/tasks.jsonl tasks/hard_tasks.jsonl tasks/extra_tasks.jsonl tasks/extra2_tasks.jsonl --all-repeats --temperature 0.7 --out reports/grade_sensitivity_repeat_t07.json
 python -m forecast.train --runs-dir runs --out-dir reports
 ```
 
-> `eval.run` 已实现并跑通基础 20 条 × 3 范式、扩展 48 条 × 3 范式、扩展 72 条 × 3 范式、扩展 104 条 × 3 范式、基础 20 条 × 3 框架；`python -m pytest -q` 当前 30 个测试全部通过。`runs/` 不在仓库里，复现结果需先运行上面的评测命令生成 payload。
+> `eval.run` 已实现并跑通基础 20 条 × 3 范式、扩展 48 条 × 3 范式、扩展 72 条 × 3 范式、扩展 104 条 × 3 范式、104 条 × 3 范式 × 2 repeats（temperature=0.7）、基础 20 条 × 3 框架；`python -m pytest -q` 当前 32 个测试全部通过。`runs/` 不在仓库里，复现结果需先运行上面的评测命令生成 payload。
 
 ## 下一步
 
-MVP 核心第二版协议 + 104 条扩题已跑通：在线固定步检查点（k1/k2/k3/k4/k6）+ 离线回看附录；主模型 9 维纯前缀特征（排除 `has_answer`/`plan_parse_failed`/`format_hint_count`）；同范式内按 task_id 分组 CV；跨范式 6 方向全部按 task_id 留出目标任务组；另做分桶失败统计与严格 exact vs 数值归一化判分敏感性检查。扩到 104 条任务后失败正类为 CoT 69/104、ReAct 12/104、Plan 22/104；CoT k1 有弱到中等信号（受任务桶影响），Plan k1 相对较强但仍探索性，ReAct 仍弱；跨范式迁移信号混合不稳定，不能判定可行/不可行。扩题到 104 条后 ReAct 仅 +2、Plan 仅 +3 失败，说明继续堆简单题已无法有效推进目标；下一步应按用户 m01716 指令停检并更换路径（例如设计更针对 ReAct/Plan 失败模式的多步/多文件难例，或单列受控独立重复采样协议），同时保持框架对照为扩展；当前版本不宣称原创方法或正结果。
+MVP 核心已完成：受控独立重复采样（temperature=0.7，624 runs）下，同范式 CoT/Plan 有弱到中等的早期失败预警信号、ReAct 仍弱；跨范式 6 个方向任务留出结果混合不稳定，不支持“预测器能跨 CoT/ReAct/Plan 稳定迁移”，作为不支持/不可行证据报告，不宣称原创。104 条之后的进一步扩展不是必需；可选：更大任务多模型/更多 repeats 重做检验，或把 Phase 3 框架对照扩到 48/104 条。无法推进时已按用户 m01716 停下检查并更换了路径（简单扩题→受控重复采样），不继续盲目堆题。

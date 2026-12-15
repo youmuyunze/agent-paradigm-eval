@@ -239,6 +239,12 @@ def parse_args(argv=None):
     parser.add_argument("--tasks", default=r"tasks/tasks.jsonl")
     parser.add_argument("--paradigms", default="cot,react,plan")
     parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help="Override LLM temperature (default: LLM.from_env default 0.0).",
+    )
     parser.add_argument("--out-dir", default=str(ROOT / "runs"))
     return parser.parse_args(argv)
 
@@ -261,6 +267,8 @@ def main(argv=None) -> int:
     tasks_path = resolve_input_path(args.tasks, ROOT / "tasks" / "tasks.jsonl")
     tasks = load_tasks(tasks_path)
     llm = LLM.from_env()
+    if args.temperature is not None:
+        llm.temperature = float(args.temperature)
     out_dir = Path(args.out_dir)
     if not out_dir.is_absolute():
         out_dir = (Path.cwd() / out_dir).resolve()

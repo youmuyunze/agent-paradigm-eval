@@ -1,0 +1,256 @@
+{
+  "runs_dir": "runs",
+  "task_paths": [
+    "tasks/tasks.jsonl",
+    "tasks/hard_tasks.jsonl",
+    "tasks/extra_tasks.jsonl",
+    "tasks/extra2_tasks.jsonl"
+  ],
+  "summary": {
+    "cot": {
+      "n_exact_tasks": 148,
+      "n_strict_success": 73,
+      "n_numeric_success": 73,
+      "flipped_n": 0
+    },
+    "react": {
+      "n_exact_tasks": 148,
+      "n_strict_success": 126,
+      "n_numeric_success": 142,
+      "flipped_n": 16
+    },
+    "plan": {
+      "n_exact_tasks": 148,
+      "n_strict_success": 109,
+      "n_numeric_success": 125,
+      "flipped_n": 16
+    }
+  },
+  "flipped": [
+    {
+      "task_id": "h2-003",
+      "paradigm": "plan",
+      "answer": "42.5",
+      "expected": "42.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-003",
+      "paradigm": "plan",
+      "answer": "42.5",
+      "expected": "42.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-008",
+      "paradigm": "plan",
+      "answer": "178.8",
+      "expected": "178.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-008",
+      "paradigm": "plan",
+      "answer": "178.8",
+      "expected": "178.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-001",
+      "paradigm": "plan",
+      "answer": "100.3",
+      "expected": "100.30",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-001",
+      "paradigm": "plan",
+      "answer": "100.3",
+      "expected": "100.30",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-003",
+      "paradigm": "plan",
+      "answer": "32.5",
+      "expected": "32.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-003",
+      "paradigm": "plan",
+      "answer": "32.5",
+      "expected": "32.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-005",
+      "paradigm": "plan",
+      "answer": "85.0",
+      "expected": "85.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-005",
+      "paradigm": "plan",
+      "answer": "85.0",
+      "expected": "85.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-008",
+      "paradigm": "plan",
+      "answer": "19.8",
+      "expected": "19.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-008",
+      "paradigm": "plan",
+      "answer": "19.8",
+      "expected": "19.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-001",
+      "paradigm": "plan",
+      "answer": "81.0",
+      "expected": "81.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-001",
+      "paradigm": "plan",
+      "answer": "81.0",
+      "expected": "81.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-011",
+      "paradigm": "plan",
+      "answer": "25.0",
+      "expected": "25.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-011",
+      "paradigm": "plan",
+      "answer": "25.0",
+      "expected": "25.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-003",
+      "paradigm": "react",
+      "answer": "42.5",
+      "expected": "42.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-003",
+      "paradigm": "react",
+      "answer": "42.5",
+      "expected": "42.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-008",
+      "paradigm": "react",
+      "answer": "178.8",
+      "expected": "178.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "h2-008",
+      "paradigm": "react",
+      "answer": "178.8",
+      "expected": "178.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-001",
+      "paradigm": "react",
+      "answer": "100.3",
+      "expected": "100.30",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-001",
+      "paradigm": "react",
+      "answer": "100.3",
+      "expected": "100.30",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-003",
+      "paradigm": "react",
+      "answer": "32.5",
+      "expected": "32.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-003",
+      "paradigm": "react",
+      "answer": "32.5",
+      "expected": "32.50",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-005",
+      "paradigm": "react",
+      "answer": "85.0",
+      "expected": "85.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-005",
+      "paradigm": "react",
+      "answer": "85.0",
+      "expected": "85.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-008",
+      "paradigm": "react",
+      "answer": "19.8",
+      "expected": "19.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "x2-008",
+      "paradigm": "react",
+      "answer": "19.8",
+      "expected": "19.80",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-001",
+      "paradigm": "react",
+      "answer": "81.0",
+      "expected": "81.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-001",
+      "paradigm": "react",
+      "answer": "81.0",
+      "expected": "81.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-011",
+      "paradigm": "react",
+      "answer": "25.0",
+      "expected": "25.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    },
+    {
+      "task_id": "y2-011",
+      "paradigm": "react",
+      "answer": "25.0",
+      "expected": "25.00",
+      "reason": "numeric_equal_but_strict_string_diff"
+    }
+  ],
+  "note": "Sensitivity only; primary labels in reports/phase2_results.json still use the task's strict exact grader."
+}

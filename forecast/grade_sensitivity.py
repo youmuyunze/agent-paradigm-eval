@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from eval.grade import normalize_exact
-from .dataset import load_payloads
+from .dataset import load_payloads, load_payloads_with_repeats
 
 PARADIGMS = ("cot", "react", "plan")
 
@@ -54,9 +54,19 @@ def load_task_map(paths: list[str | Path]) -> dict[str, dict[str, Any]]:
 def evaluate_grade_sensitivity(
     runs_dir: str | Path,
     task_paths: list[str | Path] | None = None,
+    *,
+    temperature: float | None = None,
+    all_repeats: bool = False,
 ) -> dict[str, Any]:
     tasks = load_task_map(task_paths or [])
-    payloads = [p for p in load_payloads(runs_dir) if p.get("paradigm") in PARADIGMS]
+    if all_repeats:
+        payloads_all = load_payloads_with_repeats(
+            runs_dir,
+            temperature=temperature if temperature is not None else 0.0,
+        )
+    else:
+        payloads_all = load_payloads(runs_dir)
+    payloads = [p for p in payloads_all if p.get("paradigm") in PARADIGMS]
     summary: dict[str, dict[str, Any]] = {
         name: {"n_exact_tasks": 0, "n_strict_success": 0, "n_numeric_success": 0, "flipped_n": 0}
         for name in PARADIGMS
@@ -110,8 +120,15 @@ def main() -> None:
     parser.add_argument("--runs-dir", default="runs")
     parser.add_argument("--tasks", nargs="+", default=["tasks/tasks.jsonl", "tasks/hard_tasks.jsonl"])
     parser.add_argument("--out", default="reports/grade_sensitivity.json")
+    parser.add_argument("--temperature", type=float, default=None)
+    parser.add_argument("--all-repeats", action="store_true")
     args = parser.parse_args()
-    result = evaluate_grade_sensitivity(args.runs_dir, args.tasks)
+    result = evaluate_grade_sensitivity(
+        args.runs_dir,
+        args.tasks,
+        temperature=args.temperature,
+        all_repeats=args.all_repeats,
+    )
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

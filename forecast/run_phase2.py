@@ -14,7 +14,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .dataset import build_dataset, load_payloads, write_dataset
+from .dataset import build_dataset, load_payloads, load_payloads_with_repeats, write_dataset
 from .evaluate import evaluate_transfer, evaluate_within_paradigm
 from .features import (
     ALL_CHECKPOINTS,
@@ -50,9 +50,30 @@ def main() -> None:
     parser.add_argument("--n-splits", type=int, default=5)
     parser.add_argument("--epochs", type=int, default=150)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help="Filter payloads by config.temperature (repeat protocol); also used for meta.",
+    )
+    parser.add_argument(
+        "--all-repeats",
+        action="store_true",
+        help="Include all repeats per (task, paradigm), taking latest per repeat; default: legacy latest per task/paradigm.",
+    )
     args = parser.parse_args()
 
-    payloads_all = load_payloads(args.runs_dir)
+    if args.all_repeats:
+        payloads_all = load_payloads_with_repeats(
+            args.runs_dir,
+            temperature=args.temperature if args.temperature is not None else 0.0,
+        )
+    else:
+        payloads_all = load_payloads(args.runs_dir)
+        if args.temperature is not None:
+            payloads_all = [
+                p for p in payloads_all if abs(float((p.get("config") or {}).get("temperature", 0.0) or 0.0) - args.temperature) <= 1e-9
+            ]
     payloads = [p for p in payloads_all if p.get("paradigm") in PARADIGMS]
     rows = build_dataset(payloads, checkpoints=ALL_CHECKPOINTS)
     n_rows = write_dataset(rows, args.dataset_out)
@@ -74,16 +95,27 @@ def main() -> None:
     fail_notes = "; ".join(
         f"{name} failures={info['n_failure']}/{info['n']}" for name, info in paradigm_counts.items()
     )
+    repeats_seen = sorted({int(p.get("repeat", 0) or 0) for p in payloads})
+    n_unique_tasks = len(task_ids)
+    n_runs_desc = (
+        f"{n_unique_tasks} tasks x 3 paradigms x {len(repeats_seen)} repeats "
+        f"(payloads={len(payloads)})"
+        if len(repeats_seen) > 1
+        else f"{n_unique_tasks} tasks x 3 paradigms x 1 run (payloads={len(payloads)})"
+    )
+    temp_meta = args.temperature if args.temperature is not None else "mixed/legacy"
     limitations = [
-        f"Small sample: {len(task_ids)} tasks x 3 paradigms x 1 run; high variance.",
+        f"Sample: {n_runs_desc}; high variance.",
         "Online checkpoints k1/k2/k3/k4/k6 use only the first k steps and skip runs that ended before k; "
         "first/p25/p50/p75/last use final trajectory length and are retrospective diagnostics only.",
-        "Cross-paradigm transfer is task-held-out: target task groups are held out from source training.",
+        "Cross-paradigm transfer is task-held-out: target task groups are held out from source training; "
+        "repeats of the same task stay in the same group.",
         "Primary model features exclude outcome-adjacent features "
         f"{list(OUTCOME_ADJACENT_FEATURES)}; single-feature AUROC and rule baseline are still reported.",
         f"Failure counts: {fail_notes}; if a paradigm has very few failures, its AUROC/AUPRC is unstable or trivial.",
-        "Strict exact grading counts trailing-zero format differences (h2-003, h2-008) as failures; see sensitivity note.",
-        "temperature=0; repeated runs are deterministic and not independent samples.",
+        "Strict exact grading counts trailing-zero format differences as failures; see sensitivity note.",
+        f"temperature={temp_meta}; at temperature=0 repeats are deterministic and not independent samples; "
+        "temperature>0 repeats are a separate protocol and are never mixed with temperature=0 baseline.",
         "DeepSeek-chat only; fixed Chinese task set; not generalizable to other models or frameworks.",
     ]
 
@@ -94,6 +126,10 @@ def main() -> None:
             "n_payloads": len(payloads),
             "n_rows": n_rows,
             "n_tasks": len(task_ids),
+            "n_repeats": len(repeats_seen),
+            "repeats_seen": repeats_seen,
+            "temperature": temp_meta,
+            "all_repeats": bool(args.all_repeats),
             "paradigm_counts": paradigm_counts,
             "bucket_counts": bucket_counts,
             "checkpoints": list(ALL_CHECKPOINTS),

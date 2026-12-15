@@ -2,7 +2,7 @@
 
 > **MVP 定义**：项目目的必须满足——只用可观测轨迹特征做早期失败预警，并检验预测器能否跨 CoT / ReAct / Plan-and-Execute 迁移。三范式（CoT / ReAct / Plan）对照采样是数据底座，不是最终目的。
 >
-> 状态：2026-12-15 第二版协议已执行；执行结果见 `reports/phase2_results.json` 与 README 的“MVP 核心结果”节。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
+> 状态：2026-12-15 第二版协议已执行；主线结果见 `reports/phase2_results.json` 与 README 的“MVP 核心结果”节。受控独立重复采样补充协议见 `docs/REPEAT_PROTOCOL.md` 与 `reports/phase2_results_repeat_t07.json`；最终结论见 README。原则：只看可观测轨迹，不宣称原创，负结果如实记录。
 
 ## 数据来源与去重
 
